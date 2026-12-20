@@ -211,3 +211,6 @@ button:disabled { background: #555; box-shadow: 0 5px 0 #333; cursor: wait; }
 #finalScore .stats span, #winScore .stats span { display: block; font-size: 11px; letter-spacing: 2px; color: #9aa3ab; text-transform: uppercase; }
 #finalScore .stats b, #winScore .stats b { font-size: 24px; color: #fff; font-weight: 700; }
 .newBest { color: #f2b51d; font-weight: 800; letter-spacing: 5px; } .hsline { color: #c9ced3; letter-spacing: 2px; font-size: 14px; }
+.callout { position: absolute; transform: translate(-50%, -100%); font: 900 22px 'Segoe UI', Roboto, 'Arial Black', sans-serif; letter-spacing: 3px; color: #ffcf4a; text-shadow: 0 2px 0 #000, 0 0 12px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; animation: calloutIn .18s ease-out; }
+.callout.stomp { color: #ff6a3d; font-size: 26px; }
+@keyframes calloutIn { from { transform: translate(-50%, -100%) scale(1.8); } to { transform: translate(-50%, -100%) scale(1); } }

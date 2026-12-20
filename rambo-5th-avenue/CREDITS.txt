@@ -5,8 +5,8 @@ HOW TO PLAY
 Double-click index.html (Chrome or Edge recommended). Keep these files together:
 index.html, style.css, game.js, assets.js, assets_world.js, assets_fps.js and assets_tex.js.
 
-You're always running down 5th Avenue in Manhattan.
-W push on (faster) | S ease off | A D cross the street | Mouse aim | Left click fire | Right click aim down sights
+Walk 5th Avenue in Manhattan at your own pace.
+W A S D move | Mouse aim | Left click fire | Right click aim down sights
 Shift sprint | Space jump | C (hold) crouch | R reload | G grenade | 1-4 or mouse wheel switch weapons
 P pause | M mute | Q graphics quality | [ ] mouse speed | F3 FPS counter
 
@@ -16,9 +16,10 @@ streets, from behind, and some drop off the green sidewalk sheds. Rice farmers a
 avenue too: the chimps go after them, and they run to you for help.
 - WIN by reaching the target score (Recruit 7,500 · Soldier 12,000 · Veteran 16,000).
 - Score: chimp kills (+50 for headshots), combos for quick kills (up to x4), 10 points for every
-  10 m you cover, and a bonus for clearing each wave plus 100 for every farmer still standing nearby.
+  10 m of new ground you cover, and a bonus for clearing each wave plus 100 for every farmer still standing nearby.
 - Hitting a farmer costs 100 points; killing one costs 250. Only you have a gun.
 - Never more than three chimps go for one person at a time; the rest hang back and wait.
+- Watch for BASH! (an overhead smash) and STOMP! (a ground pound that knocks people flying: jump to dodge).
 - Every 5th wave brings SUBJECT ZERO, the giant alpha. Jump to dodge its ground slam.
 - Pickups along the street: ammo, medkits, armour, grenades, the shotgun and the RPG-7.
 - Abandoned cars block the lanes: go round them, or jump up onto them.

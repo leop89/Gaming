@@ -35,8 +35,25 @@ Rice farmers: Mixamo (Adobe) character "Leonard" with Mixamo animations (idle, w
   terrified, hit, death; royalty-free). Clothes re-dyed as ao ba ba shirts and rolled trousers;
   conical non la hats added in-game.
 
-New York street (Sketchfab, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); rescaled, some parts removed):
-- Yellow taxi: "New York Taxi" by SidewalkNZ
+New York street (Sketchfab, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); rescaled, simplified, some parts removed,
+materials merged and repainted):
+- Yellow cab: "2001 Crown Victoria Taxi Game Prop" by haoliu95
+  https://sketchfab.com/3d-models/2429a825ff1646568e8e6e1453f9c501
+- Sedan: "[FREE] Ford Crown Victoria 2005" by Velrifea
+  https://sketchfab.com/3d-models/91b2d4d7fe5b4197928c2f0315e24a67
+- Police car: "Dodge Charger Police NYPD" by David_Holiday
+  https://sketchfab.com/3d-models/578e2bfb9c8f415d932527a938e2fc64
+- Sedan: "Toyota Camry 40" by tnikita
+  https://sketchfab.com/3d-models/560c174d073f4a10bb153ded41ada8c9
+- Hybrid: "Toyota Prius 2012" by Doz3
+  https://sketchfab.com/3d-models/04eaf6b288cc466785365b7d985e3b29
+- Delivery van: "Mercedes Benz Sprinter 2006" by Max-7215
+  https://sketchfab.com/3d-models/f69de1315bb049c8946d57f6006acd73
+- Box truck: "Box-truck" by CristianRus
+  https://sketchfab.com/3d-models/b0e8788b6b774fe3a18eda1895a2b8fe
+- Fire escapes: "Fire Escape" by KnightFallows
+  https://sketchfab.com/3d-models/8b33ab96b91a45b1bdaa81b3effd7970
+- Older yellow taxi (fallback): "New York Taxi" by SidewalkNZ
   https://sketchfab.com/3d-models/afd41a5c55ee44e6a7ecc589290c8b43
 - Parked cars: "Low-Poly Sedan car" by scailman
   https://sketchfab.com/3d-models/aeb2699532b4402e8b75ec8888b800b9
@@ -64,8 +81,10 @@ Weapons:
 - Ammo boxes, medkits and other pickups: Quaternius (quaternius.com), CC0.
 
 Poly Haven (polyhaven.com), CC0: "Modern Buildings 2" HDRI sky; "Asphalt 04", "Square Concrete Pavers",
-  "Brown Brick 02", "White Sandstone Bricks", "Rectangular Facade Tiles" textures (the windows,
-  storefronts and skyscrapers are generated in the game).
+  "Brown Brick 02", "White Sandstone Bricks", "Rectangular Facade Tiles", "Red Brick 03", "Dark Brick Wall",
+  "Yellow Bricks", "Large Sandstone Blocks", "Granite Tile", "Concrete Tile Facade", "Precast Concrete Wall",
+  "Painted Brick", "White Sandstone Blocks 02" textures (the windows, rooms behind them, shop interiors,
+  cornices, water tanks and skyscrapers are generated in the game).
 
 Sounds (Wikimedia Commons):
 - "Pant-hoot call made by a male chimpanzee" - Pawel Fedurek et al., CC BY 4.0

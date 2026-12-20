@@ -3,9 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <title>RAMPAGE — 5th Avenue</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
+<div id="pwGate"><form id="pwForm" autocomplete="off">
+  <div class="pwLogo">RAM<span>PAGE</span></div>
+  <label for="pwIn">ENTER PASSWORD TO PLAY</label>
+  <input id="pwIn" type="password" autofocus spellcheck="false">
+  <button type="submit">UNLOCK</button>
+  <div id="pwErr"></div>
+</form></div>
+<script>
+// password screen: only a hash of the password is in the page; a correct entry is remembered on this device
+(function () {
+  var H = 'b6957dd97f8922d7ebe4cea02a7bbf6a23c4a9f0c07c88035333a0cbea4607b2', gate = document.getElementById('pwGate');
+  try { if (localStorage.getItem('rampage_pw') === H) { gate.remove(); return; } } catch (e) {}
+  document.documentElement.classList.add('locked');
+  async function sha(t) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+  document.getElementById('pwForm').addEventListener('submit', async function (ev) {
+    ev.preventDefault(); var v = document.getElementById('pwIn').value.trim().toLowerCase(), h = '';
+    try { h = await sha(v); } catch (e) {}
+    if (h === H) { try { localStorage.setItem('rampage_pw', H); } catch (e) {} document.documentElement.classList.remove('locked'); gate.remove(); }
+    else { document.getElementById('pwErr').textContent = 'Wrong password'; document.getElementById('pwIn').value = ''; }
+  });
+})();
+</script>
 <canvas id="view"></canvas>
 
 <!-- HUD -->
@@ -133,11 +155,11 @@
   <button id="playAgainBtn">PLAY AGAIN</button>
 </div>
 
-<script src="assets.js?v=21"></script>
-<script src="assets_world.js?v=21"></script>
-<script src="assets_fps.js?v=21"></script>
-<script src="assets_cars.js?v=21"></script>
-<script src="assets_tex.js?v=21"></script>
-<script src="game.js?v=21"></script>
+<script src="assets.js?v=22"></script>
+<script src="assets_world.js?v=22"></script>
+<script src="assets_fps.js?v=22"></script>
+<script src="assets_cars.js?v=22"></script>
+<script src="assets_tex.js?v=22"></script>
+<script src="game.js?v=22"></script>
 </body>
 </html>

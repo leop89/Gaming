@@ -12,12 +12,12 @@ P pause | M mute | Q graphics quality | [ ] mouse speed | F3 FPS counter
 
 THE GAME
 The lab's test chimps have escaped into Midtown. They attack in waves, from ahead, from the cross
-streets, from behind, and some drop off the green sidewalk sheds. Rice farmers are walking the
+streets, from behind, and some drop off the green sidewalk sheds. Citizens are walking the
 avenue too: the chimps go after them, and they run to you for help.
-- WIN by reaching the target score (Recruit 7,500 · Soldier 12,000 · Veteran 16,000).
+- WIN by reaching the target score (Recruit 10,000 · Soldier 15,000 · Veteran 20,000).
 - Score: chimp kills (+50 for headshots), combos for quick kills (up to x4), 10 points for every
-  10 m of new ground you cover, and a bonus for clearing each wave plus 100 for every farmer still standing nearby.
-- Hitting a farmer costs 100 points; killing one costs 250. Only you have a gun.
+  10 m of new ground you cover, and a bonus for clearing each wave plus 100 for every citizen still standing nearby.
+- Hitting a citizen costs 100 points; killing one costs 250. Only you have a gun.
 - Never more than three chimps go for one person at a time; the rest hang back and wait.
 - Watch for BASH! (an overhead smash) and STOMP! (a ground pound that knocks people flying: jump to dodge).
 - Every 5th wave brings SUBJECT ZERO, the giant alpha. Jump to dodge its ground slam.
@@ -31,7 +31,7 @@ Chimpanzee: "Male Chimpanzee Hairless: Rigged, Animated" by Animal Animator (@an
   https://sketchfab.com/3d-models/male-chimpanzee-hairless-rigged-animated-c53e8ca04bb54d5e8649d95b437e2ca3
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). More by the author: https://animalanimator.com
   (Simplified for real-time use; lab collar added in-game.)
-Rice farmers: Mixamo (Adobe) character "Leonard" with Mixamo animations (idle, walk, run,
+Citizens: Mixamo (Adobe) character "Leonard" with Mixamo animations (idle, walk, run,
   terrified, hit, death; royalty-free). Clothes re-dyed as ao ba ba shirts and rolled trousers;
   conical non la hats added in-game.
 
@@ -85,6 +85,13 @@ Poly Haven (polyhaven.com), CC0: "Modern Buildings 2" HDRI sky; "Asphalt 04", "S
   "Yellow Bricks", "Large Sandstone Blocks", "Granite Tile", "Concrete Tile Facade", "Precast Concrete Wall",
   "Painted Brick", "White Sandstone Blocks 02" textures (the windows, rooms behind them, shop interiors,
   cornices, water tanks and skyscrapers are generated in the game).
+
+City and citizen sounds (Wikimedia Commons; trimmed, levelled, looped):
+- "Sunday in the city street noise1" by cori - public domain (street ambience)
+- "American police siren i" by lezer - public domain
+- "Car Horn" by 15HPanska_Ruttner_Jan - CC0
+- "VOXScrm Man eaten by alligator; screams (Wilhelm CS USC)" performed by Sheb Wooley - CC0 (citizens' screams)
+- "Male pain grunts" by stilgar - public domain (citizens getting hit)
 
 Sounds (Wikimedia Commons):
 - "Pant-hoot call made by a male chimpanzee" - Pawel Fedurek et al., CC BY 4.0

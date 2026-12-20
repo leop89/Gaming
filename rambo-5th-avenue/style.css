@@ -214,3 +214,11 @@ button:disabled { background: #555; box-shadow: 0 5px 0 #333; cursor: wait; }
 .callout { position: absolute; transform: translate(-50%, -100%); font: 900 22px 'Segoe UI', Roboto, 'Arial Black', sans-serif; letter-spacing: 3px; color: #ffcf4a; text-shadow: 0 2px 0 #000, 0 0 12px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; animation: calloutIn .18s ease-out; }
 .callout.stomp { color: #ff6a3d; font-size: 26px; }
 @keyframes calloutIn { from { transform: translate(-50%, -100%) scale(1.8); } to { transform: translate(-50%, -100%) scale(1); } }
+
+.callout.help { color: #fff; background: rgba(200,20,20,.85); padding: 2px 10px; border-radius: 4px; font-size: 18px; letter-spacing: 2px; text-shadow: none; }
+#citAlert { position: absolute; top: 150px; left: 50%; transform: translateX(-50%) translateY(-8px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; text-align: center;
+  background: linear-gradient(90deg, rgba(150,0,0,0), rgba(170,10,10,.82) 20%, rgba(170,10,10,.82) 80%, rgba(150,0,0,0)); padding: 6px 60px; font-family: 'Segoe UI', Roboto, sans-serif; color: #fff; }
+#citAlert.show { opacity: 1; transform: translateX(-50%) translateY(0); animation: citPulse .5s ease-in-out 3 alternate; }
+#citAlert b { display: block; font-weight: 900; font-size: 20px; letter-spacing: 4px; }
+#citAlert span { font-size: 12px; letter-spacing: 3px; opacity: .9; }
+@keyframes citPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }

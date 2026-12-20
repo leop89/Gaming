@@ -1,0 +1,80 @@
+RAMBO 3D: PRIMATE OUTBREAK // 5TH AVENUE
+========================================
+
+HOW TO PLAY
+Double-click index.html (Chrome or Edge recommended). Keep these files together:
+index.html, style.css, game.js, assets.js, assets_world.js, assets_fps.js and assets_tex.js.
+
+You're always running down 5th Avenue in Manhattan.
+W push on (faster) | S ease off | A D cross the street | Mouse aim | Left click fire | Right click aim down sights
+Shift sprint | Space jump | C (hold) crouch | R reload | G grenade | 1-4 or mouse wheel switch weapons
+P pause | M mute | Q graphics quality | [ ] mouse speed | F3 FPS counter
+
+THE GAME
+The lab's test chimps have escaped into Midtown. They attack in waves, from ahead, from the cross
+streets, from behind, and some drop off the green sidewalk sheds. Rice farmers are walking the
+avenue too: the chimps go after them, and they run to you for help.
+- WIN by reaching the target score (Recruit 7,500 · Soldier 12,000 · Veteran 16,000).
+- Score: chimp kills (+50 for headshots), combos for quick kills (up to x4), 10 points for every
+  10 m you cover, and a bonus for clearing each wave plus 100 for every farmer still standing nearby.
+- Hitting a farmer costs 100 points; killing one costs 250. Only you have a gun.
+- Never more than three chimps go for one person at a time; the rest hang back and wait.
+- Every 5th wave brings SUBJECT ZERO, the giant alpha. Jump to dodge its ground slam.
+- Pickups along the street: ammo, medkits, armour, grenades, the shotgun and the RPG-7.
+- Abandoned cars block the lanes: go round them, or jump up onto them.
+
+------------------------------------------------------------------------------------------------
+ART & SOUND CREDITS
+
+Chimpanzee: "Male Chimpanzee Hairless: Rigged, Animated" by Animal Animator (@animalanimator),
+  https://sketchfab.com/3d-models/male-chimpanzee-hairless-rigged-animated-c53e8ca04bb54d5e8649d95b437e2ca3
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). More by the author: https://animalanimator.com
+  (Simplified for real-time use; lab collar added in-game.)
+Rice farmers: Mixamo (Adobe) character "Leonard" with Mixamo animations (idle, walk, run,
+  terrified, hit, death; royalty-free). Clothes re-dyed as ao ba ba shirts and rolled trousers;
+  conical non la hats added in-game.
+
+New York street (Sketchfab, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); rescaled, some parts removed):
+- Yellow taxi: "New York Taxi" by SidewalkNZ
+  https://sketchfab.com/3d-models/afd41a5c55ee44e6a7ecc589290c8b43
+- Parked cars: "Low-Poly Sedan car" by scailman
+  https://sketchfab.com/3d-models/aeb2699532b4402e8b75ec8888b800b9
+- Traffic signals: "NYC 80's Traffic Light" by evgenymur
+  https://sketchfab.com/3d-models/bad8aa4988474919be8f48920dde7e3d
+- Fire hydrants: "NYC Fire Hydrant" by eseftel
+  https://sketchfab.com/3d-models/f021bbb7c5f14cee9f102109c78cb563
+- Subway entrances: "Subway Entrance V2" by johhny_3D
+  https://sketchfab.com/3d-models/9bf519fd97ec4685a5d171442494c2a6
+
+Weapons:
+- First-person arms + rifle (animated): "Animated FPS hands (rifle animation pack)" by ccransh
+  https://sketchfab.com/3d-models/5f2d0ed780a94724b36ab505f7564057
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Includes arms "FP Arms" by bumstrum, rifle "Adaptive Combat Rifle" by doomsentinel.
+- First-person arms + pistol (animated): "FPS pistol animations" by ccransh
+  https://sketchfab.com/3d-models/0d7a343dcb6f401197a73c91aee93f6d
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Includes arms by bumstrum, pistol "Springfield Armory XD Mod.2" by raimeiyonke; pistol recoloured.
+- First-person arms + shotgun (animated): "FPS Arms remington (shotgun)" by ccransh
+  https://sketchfab.com/3d-models/e68ef617fe8a48cca8610d016ffd5881
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Includes arms by bumstrum, Remington 870 by tris09.
+- Shotgun pickup: "Remington 870 (PBR|GR)" by tris.blend (tris09)
+  https://sketchfab.com/3d-models/26e37df4c38c4e8a9da8adeb4b66bff6 - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Rocket launcher (RPG-7): "Low-Poly RPG-7" by TastyTony
+  https://sketchfab.com/3d-models/5243ac034391491f9a47f797ea212afe - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Ammo boxes, medkits and other pickups: Quaternius (quaternius.com), CC0.
+
+Poly Haven (polyhaven.com), CC0: "Modern Buildings 2" HDRI sky; "Asphalt 04", "Square Concrete Pavers",
+  "Brown Brick 02", "White Sandstone Bricks", "Rectangular Facade Tiles" textures (the windows,
+  storefronts and skyscrapers are generated in the game).
+
+Sounds (Wikimedia Commons):
+- "Pant-hoot call made by a male chimpanzee" - Pawel Fedurek et al., CC BY 4.0
+- Chimpanzee alarm calls (PLOS ONE 10.1371/journal.pone.0076674, files S4-S6) - Schel A, Townsend S,
+  Machanda Z, Zuberbuhler K, Slocombe K, CC BY 2.5
+- Chimpanzee drumming (Scientific Reports srep11320, file S2) - Dufour V, Poulin N, Cure C, Sterck E, CC BY 4.0
+  (Trimmed and filtered for the game; the modified sound files are shared under the same licences.)
+- Kenney (kenney.nl), CC0: weapon-switch sound from the FPS Starter Kit.
+- Gunshots, traffic, horns, sirens and music are synthesised in the game.
+
+Built with three.js (MIT License).
+
+The jungle version (Primate Outbreak, Kinabalu research lab) is saved in backup-v14.

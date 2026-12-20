@@ -1,4 +1,4 @@
-RAMBO 3D: PRIMATE OUTBREAK // 5TH AVENUE
+RAMPAGE // 5TH AVENUE
 ========================================
 
 HOW TO PLAY
@@ -34,6 +34,10 @@ Chimpanzee: "Male Chimpanzee Hairless: Rigged, Animated" by Animal Animator (@an
 Citizens: Mixamo (Adobe) character "Leonard" with Mixamo animations (idle, walk, run,
   terrified, hit, death; royalty-free). Clothes re-dyed as ao ba ba shirts and rolled trousers;
   conical non la hats added in-game.
+
+Silverback gorilla: "Gorilla" by voltairevillela (original by T Reey and Planeta-Elefante)
+  https://sketchfab.com/3d-models/67818ed7370d49a1841fd10e527216ba - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); re-textured, animations slowed.
+Macaques and baboons are the chimpanzee model, resized and recoloured in-game.
 
 New York street (Sketchfab, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); rescaled, simplified, some parts removed,
 materials merged and repainted):

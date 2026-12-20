@@ -222,3 +222,17 @@ button:disabled { background: #555; box-shadow: 0 5px 0 #333; cursor: wait; }
 #citAlert b { display: block; font-weight: 900; font-size: 20px; letter-spacing: 4px; }
 #citAlert span { font-size: 12px; letter-spacing: 3px; opacity: .9; }
 @keyframes citPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
+
+#target { position: absolute; left: 50%; top: calc(50% - 74px); transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .15s; font-family: 'Segoe UI', Roboto, sans-serif; }
+#target.show { opacity: 1; }
+#target .tn { font-weight: 800; font-size: 13px; letter-spacing: 3px; color: #fff; text-shadow: 0 1px 3px #000; }
+#target .tp { font-size: 11px; letter-spacing: 2px; margin-left: 6px; }
+#target .tb { width: 120px; height: 4px; background: rgba(0,0,0,.55); margin: 4px auto 0; border-radius: 2px; overflow: hidden; }
+#target .tb i { display: block; height: 100%; background: #e8e8e8; }
+#target.t1 .tp { color: #9fd47a; } #target.t2 .tp { color: #e8d15a; } #target.t3 .tp { color: #f0953a; } #target.t4 .tp { color: #ff5a3c; } #target.t5 .tp { color: #ff2a7a; }
+#target.t4 .tb i, #target.t5 .tb i { background: #ff5a3c; }
+
+#vitals .bar.ar { height: 9px; position: relative; }
+#vitals .bar.ar em { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font: 700 7px 'Segoe UI', Roboto, sans-serif; letter-spacing: 2px; color: rgba(255,255,255,.75); font-style: normal; text-shadow: 0 1px 2px #000; }
+#armorFill { background: linear-gradient(#8ad2ff, #2f86e8); box-shadow: 0 0 8px rgba(60,160,255,.6); }
+.shieldRow .arI { color: #5ab4ff; }

@@ -89,6 +89,10 @@ Poly Haven (polyhaven.com), CC0: "Modern Buildings 2" HDRI sky; "Asphalt 04", "S
   "Yellow Bricks", "Large Sandstone Blocks", "Granite Tile", "Concrete Tile Facade", "Precast Concrete Wall",
   "Painted Brick", "White Sandstone Blocks 02" textures (the windows, rooms behind them, shop interiors,
   cornices, water tanks and skyscrapers are generated in the game).
+Poly Haven (polyhaven.com), CC0 photo-scanned street props: "Exterior Aircon Unit", "Fire Hydrant",
+  "Metal Trash Can", "Trashbag", "Cardboard Box 01", "Plastic Crate 01", "Planter Box 01", "Utility Box 01",
+  "Utility Box 02", "Wet Floor Sign 01", "Water Manhole Cover", "Concrete Road Barrier 02", "Street Rat";
+  2K versions of the street textures above stream in on HIGH graphics.
 
 City and citizen sounds (Wikimedia Commons; trimmed, levelled, looped):
 - "Sunday in the city street noise1" by cori - public domain (street ambience)

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>RAMPAGE</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0c0d"><meta name="robots" content="noindex"><title>RAMPAGE</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:#0b0c0d;color:#e6e4df;font:16px/1.5 "Barlow Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
 #view{position:fixed;inset:0;background:#000}#view video{width:100%;height:100%;object-fit:contain}
@@ -11,8 +11,23 @@ button{padding:12px 28px;font:inherit;font-size:18px;font-weight:700;color:#111;
 input:focus,button:focus{outline:2px solid #e8482c;outline-offset:2px}
 #msg{min-height:28px;margin:12px 0 0;color:#ff9a80}.keys{margin:26px 0 0;color:#9c9a94}
 #hint{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:10px 18px;background:rgba(0,0,0,.75);font-size:20px;pointer-events:none}
-</style></head><body data-mode="menu"><div id="view"></div><div id="hint" hidden>Click the game to aim</div>
+@media (min-height:600px){#touch{--lift:110px!important}.stick:not(.on){bottom:230px!important}}
+#touch{--lift:0px;position:fixed;inset:0;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.phone #touch{display:block}.phone #touch .pad,.phone #touch .stick{visibility:hidden}.phone #touch.playing .pad,.phone #touch.playing .stick{visibility:visible}.phone #touch .p-pause{visibility:visible}
+.phone #gate,.phone #wait{z-index:3}
+.pad{position:absolute;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:rgba(10,12,13,.34);color:#fff}
+.pad svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.pad.held{background:rgba(255,255,255,.38);border-color:#fff}.p-fire{border-color:rgba(232,72,44,.95);background:rgba(232,72,44,.34)}.p-fire.held{background:rgba(232,72,44,.8)}
+.p-pause{width:44px;height:44px;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 12px)}
+.stick{position:absolute;left:calc(env(safe-area-inset-left,0px) + 96px);bottom:20px;top:auto;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(10,12,13,.22);pointer-events:none;opacity:.55}
+.stick:not(.on){bottom:92px;margin-top:0}.stick.on{opacity:1}.stick.run{border-color:#e8482c}.stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.5)}
+#turn{display:none;position:fixed;inset:0;z-index:4;place-content:center;justify-items:center;gap:14px;background:#0b0c0d;font-size:22px;text-align:center;padding:24px}
+#turn svg{width:72px;height:72px;fill:none;stroke:#e6e4df;stroke-width:1.5}
+@media (orientation:portrait){.phone.live #turn{display:grid}}
+@media (max-width:600px){form>div>div{flex-direction:column}}
+@media (max-height:430px){#gate{padding-top:env(safe-area-inset-top,0px)}h1{font-size:46px;margin-bottom:10px}.keys{margin-top:10px;font-size:15px}#msg{margin-top:6px}}
+</style></head><body data-mode="menu"><div id="view"></div><div id="touch"></div><div id="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="2"/><path d="M8 3.5a8 8 0 0 1 8 0M16 3.5V1M16 3.5h-2.5"/></svg><span>Turn your phone sideways to play</span></div><div id="hint" hidden>Click the game to aim</div>
 <div id="wait" hidden><span id="waitText"></span></div>
 <div id="gate"><h1>RAMPAGE</h1><form id="form"><div style="flex:1"><label for="pass">Password</label><div style="display:flex;gap:10px"><input id="pass" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus><button id="go">Play</button></div></div></form>
-<p id="msg" role="alert"></p><p class="keys">Best in Chrome or Edge on a computer with a mouse and keyboard. Esc pauses.</p><p class="keys" id="phone" hidden>On a phone you can check that the picture comes through, but the game needs a keyboard and mouse.</p></div>
-<script src="player.js?v=1797966763"></script></body></html>
+<p id="msg" role="alert"></p><p class="keys" id="desk">Best in Chrome or Edge on a computer with a mouse and keyboard. Esc pauses.</p><p class="keys" id="phone" hidden>Left thumb moves, right thumb looks. Hold Fire and drag to aim while shooting. Wi-Fi works best.<span id="home" hidden><br>On iPhone, use Share, then Add to Home Screen, to play full screen.</span></p></div>
+<script src="player.js?v=1797974401"></script></body></html>

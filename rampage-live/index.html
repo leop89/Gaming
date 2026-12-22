@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>RAMPAGE</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:#0b0c0d;color:#e6e4df;font:16px/1.5 "Barlow Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;background:#000}#view video{width:100%;height:100%;object-fit:contain}
+#gate,#wait{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 max(24px,8vw);background:linear-gradient(90deg,#0b0c0d,#15181a)}
+#wait{background:rgba(8,9,10,.86);font-size:24px}
+h1{margin:0 0 20px;font-size:clamp(48px,9vw,96px);letter-spacing:.24em;line-height:1;font-weight:700}
+form{display:flex;gap:10px;max-width:460px}label{display:block;margin-bottom:6px;color:#b5b3ad}
+input{flex:1;min-width:0;padding:12px 14px;font:inherit;font-size:18px;color:#fff;background:#1c2023;border:1px solid #4a5054}
+button{padding:12px 28px;font:inherit;font-size:18px;font-weight:700;color:#111;background:#e6e4df;border:0;cursor:pointer}button:disabled{opacity:.5}
+input:focus,button:focus{outline:2px solid #e8482c;outline-offset:2px}
+#msg{min-height:28px;margin:12px 0 0;color:#ff9a80}.keys{margin:26px 0 0;color:#9c9a94}
+#hint{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:10px 18px;background:rgba(0,0,0,.75);font-size:20px;pointer-events:none}
+</style></head><body data-mode="menu"><div id="view"></div><div id="hint" hidden>Click the game to aim</div>
+<div id="wait" hidden><span id="waitText"></span></div>
+<div id="gate"><h1>RAMPAGE</h1><form id="form"><div style="flex:1"><label for="pass">Password</label><div style="display:flex;gap:10px"><input id="pass" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus><button id="go">Play</button></div></div></form>
+<p id="msg" role="alert"></p><p class="keys">Best in Chrome or Edge on a computer with a mouse and keyboard. Esc pauses.</p><p class="keys" id="phone" hidden>On a phone you can check that the picture comes through, but the game needs a keyboard and mouse.</p></div>
+<script src="player.js?v=1797962960"></script></body></html>

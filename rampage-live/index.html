@@ -13,7 +13,7 @@ input:focus,button:focus{outline:2px solid #e8482c;outline-offset:2px}
 #hint{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:10px 18px;background:rgba(0,0,0,.75);font-size:20px;pointer-events:none}
 @media (min-height:600px){#touch{--lift:110px!important}.stick:not(.on){bottom:230px!important}}
 #touch{--lift:0px;position:fixed;inset:0;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.phone #touch{display:block}.phone #touch .pad,.phone #touch .stick{visibility:hidden}.phone #touch.playing .pad,.phone #touch.playing .stick{visibility:visible}.phone #touch .p-pause{visibility:visible}
+.phone #touch{display:block}.phone #touch .pad,.phone #touch .stick{visibility:hidden}.phone #touch.playing .pad,.phone #touch.playing .stick{visibility:visible}
 .phone #gate,.phone #wait{z-index:3}
 .pad{position:absolute;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.42);background:rgba(10,12,13,.34);color:#fff}
 .pad svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
@@ -24,10 +24,22 @@ input:focus,button:focus{outline:2px solid #e8482c;outline-offset:2px}
 #turn{display:none;position:fixed;inset:0;z-index:4;place-content:center;justify-items:center;gap:14px;background:#0b0c0d;font-size:22px;text-align:center;padding:24px}
 #turn svg{width:72px;height:72px;fill:none;stroke:#e6e4df;stroke-width:1.5}
 @media (orientation:portrait){.phone.live #turn{display:grid}}
-@media (max-width:600px){form>div>div{flex-direction:column}}
+@media (max-width:600px){.row{flex-direction:column}}
 @media (max-height:430px){#gate{padding-top:env(safe-area-inset-top,0px)}h1{font-size:46px;margin-bottom:10px}.keys{margin-top:10px;font-size:15px}#msg{margin-top:6px}}
+.row{display:flex;gap:10px}.q{margin:0 0 14px;font-size:24px}.ways{display:flex;gap:14px;max-width:620px}.touchfirst .ways{flex-direction:row}
+.ways button{flex:1;display:grid;justify-items:start;gap:2px;padding:18px 20px;color:#e6e4df;background:#1c2023;border:1.5px solid #4a5054;text-align:left}
+.ways svg{height:44px;margin-bottom:8px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.ways b{font-weight:700;font-size:22px;line-height:1.2}.ways span{font-weight:400;font-size:17px;color:#b5b3ad}
+.ways button:hover,.ways button:active,.touchfirst #asPhone{border-color:#e8482c}
+#change{padding:2px 8px;font-size:inherit;font-weight:400;color:#e6e4df;background:none;text-decoration:underline}
+.plate{position:absolute;left:34%;width:32%;bottom:2%;height:14%;padding:0;background:none;border:0}#touch:not(.playing) .plate{display:none}.plate.held{background:rgba(255,255,255,.12);border-radius:10px}
+@media (max-width:600px){#pick:not(.touchfirst) .ways{flex-direction:column-reverse}#pick.touchfirst .ways{flex-direction:column}}
 </style></head><body data-mode="menu"><div id="view"></div><div id="touch"></div><div id="turn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="2"/><path d="M8 3.5a8 8 0 0 1 8 0M16 3.5V1M16 3.5h-2.5"/></svg><span>Turn your phone sideways to play</span></div><div id="hint" hidden>Click the game to aim</div>
 <div id="wait" hidden><span id="waitText"></span></div>
-<div id="gate"><h1>RAMPAGE</h1><form id="form"><div style="flex:1"><label for="pass">Password</label><div style="display:flex;gap:10px"><input id="pass" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus><button id="go">Play</button></div></div></form>
-<p id="msg" role="alert"></p><p class="keys" id="desk">Best in Chrome or Edge on a computer with a mouse and keyboard. Esc pauses.</p><p class="keys" id="phone" hidden>Left thumb moves, right thumb looks. Hold Fire and drag to aim while shooting. Wi-Fi works best.<span id="home" hidden><br>On iPhone, use Share, then Add to Home Screen, to play full screen.</span></p></div>
-<script src="player.js?v=1797974401"></script></body></html>
+<div id="gate"><h1>RAMPAGE</h1>
+<div id="pick"><p class="q">How are you playing?</p><div class="ways">
+<button type="button" id="asPhone"><svg viewBox="0 0 48 32" aria-hidden="true"><rect x="3" y="5" width="42" height="22" rx="4"/><circle cx="12" cy="18" r="3.5"/><circle cx="36" cy="18" r="3.5"/></svg><b>Phone or tablet</b><span>Touch controls</span></button>
+<button type="button" id="asPc"><svg viewBox="0 0 48 32" aria-hidden="true"><rect x="4" y="3" width="28" height="19" rx="2"/><path d="M12 28h12M18 22v6"/><rect x="37" y="12" width="8" height="14" rx="4"/><path d="M41 15v3"/></svg><b>Computer</b><span>Mouse and keyboard</span></button></div></div>
+<div id="enter" hidden><form id="form"><div style="flex:1"><label for="pass">Password</label><div class="row"><input id="pass" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="go">Play</button></div></div></form>
+<p id="msg" role="alert"></p><p class="keys">Playing on: <span id="as"></span> <button type="button" id="change">Change</button></p>
+<p class="keys" id="desk">Best in Chrome or Edge. Esc pauses.</p><p class="keys" id="phone" hidden>Left thumb moves, right thumb looks. Wi-Fi works best.<span id="home" hidden><br>On iPhone, use Share, then Add to Home Screen, to play full screen.</span></p></div></div>
+<script src="player.js?v=1797978668"></script></body></html>

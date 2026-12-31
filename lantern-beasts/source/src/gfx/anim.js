@@ -16,6 +16,7 @@ const STRIKES = {
   butt: [P({ ch: [-0.4, 0, 0], hd: [-0.3, 0, 0], hip: [0, -0.08, -0.1], hL: [0.5, -0.3, -0.2], hR: [0.5, -0.3, -0.2] }), P({ ch: [0.75, 0, 0], hipR: [0.35, 0, 0], hd: [0.35, 0, 0], hip: [0, -0.16, 0.36], hL: [0.5, -0.5, -0.35], hR: [0.5, -0.5, -0.35], fL: [0.15, 0, 0.6, 0], fR: [0.15, 0, -0.5, 0.4] })],
   wing: [P({ ex: [0.9, 0.3], hL: [0.6, 0.3, 0], hR: [0.6, 0.3, 0], ch: [-0.2, 0, 0] }), P({ ex: [-1.35, -0.1], hL: [0, 0, 0.9], hR: [0, 0, 0.9], ch: [0.35, 0, 0], hip: [0, -0.05, 0.25], hd: [-0.2, 0, 0], fL: [0.1, 0, 0.45, 0] })],
   spin: [P({ root: [0, -0.9, 0], hL: [0.7, 0, 0], hR: [0.7, 0, 0], hip: [0, -0.18, 0] }), P({ root: [0, 6.28, 0], hR: [0.1, 0.1, 0.95], hL: [0.9, 0, 0.1], hip: [0, -0.06, 0.15], ch: [0.1, 0.4, 0] })],
+  trip: [P({ hip: [0, -0.3, 0], fR: [0.35, 0.05, -0.35, 0.3], ch: [0.35, -0.3, 0], hL: [0.3, -0.5, 0.4] }), P({ hip: [0, -0.46, 0.02], root: [0, 0.5, 0], fR: [-0.1, 0.08, 1.05, -0.5], fL: [0.12, 0, -0.1, 0], ch: [0.1, 0.3, -0.2], hL: [0.7, -0.5, -0.2], hR: [0.6, -0.8, -0.1], hd: [0, -0.4, 0] })],
   spike: [P({ hL: [-0.05, 0.98, -0.1], hR: [-0.05, 0.98, -0.1], ch: [-0.55, 0, 0], hipR: [-0.2, 0, 0], fL: [0.1, 0.35, -0.2, 0.5], fR: [0.1, 0.3, -0.3, 0.5] }), P({ hL: [-0.12, -0.55, 0.85], hR: [-0.12, -0.55, 0.85], ch: [0.85, 0, 0], hipR: [0.35, 0, 0], hd: [-0.4, 0, 0], fL: [0.1, 0.3, 0.2, 0.3], fR: [0.1, 0.4, -0.2, 0.5] })],
 };
 const STYLE = {
@@ -23,6 +24,16 @@ const STYLE = {
   brackjaw: { q1: 'jab', q2: 'cross', q3: 'butt', q4: 'upper', heavy: 'sweep', smash: 'butt' }, skirl: { q1: 'kick', q2: 'high', q3: 'kick', q4: 'spin', heavy: 'high', smash: 'sweep' },
   tallowmane: { q1: 'jab', q2: 'cross', q3: 'upper', q4: 'butt', heavy: 'butt', smash: 'kick' }, harrow: { q1: 'jab', q2: 'hook', q3: 'cross', q4: 'butt', heavy: 'sweep', smash: 'upper' },
 };
+for (const k in STYLE) Object.assign(STYLE[k], { rush: 'cross', lift: 'upper', sweep: 'trip', a1: 'jab', a2: 'kick', spike: 'spike' });
+STYLE.brackjaw.rush = 'butt'; STYLE.harrow.rush = 'butt'; STYLE.skirl.a2 = 'high'; STYLE.vesper.rush = 'wing'; STYLE.tallowmane.a2 = 'butt';
+// The signature rush: which blows it is built from, and what it ends on
+const RUSH = { quillow: ['jab', 'cross', 'kick', 'cross', 'jab', 'kick', 'cross', 'spin'], vesper: ['high', 'wing', 'jab', 'cross', 'high', 'jab', 'cross', 'wing'], brackjaw: ['cross', 'hook', 'cross', 'hook', 'butt', 'hook', 'cross', 'sweep'], skirl: ['kick', 'high', 'kick', 'high', 'kick', 'high', 'kick', 'spin'], tallowmane: ['jab', 'upper', 'jab', 'cross', 'butt', 'jab', 'cross', 'upper'], harrow: ['butt', 'hook', 'cross', 'butt', 'hook', 'cross', 'hook', 'sweep'] };
+function flurry(out, f) {
+  const m = MOVES.flurry, b = m.multi, n = Math.min(f.beats || 0, b.length - 1), l = RUSH[f.def.id], prev = n ? b[n - 1] : 0, k = clamp((f.t - prev) / (b[n] - prev), 0, 1);
+  if (f.beats >= b.length) { const e = clamp((f.t - b[7] - 4) / 14, 0, 1); mixPose(out, STRIKES[l[7]][1], S, smooth(e)); if (l[7] === 'spin') out[POSE.root[0] + 1] = Math.PI * 2; return out; }
+  const from = n ? STRIKES[l[n - 1]][1] : S, [w, c] = STRIKES[l[n]]; if (k < 0.45) mixPose(out, from, w, k / 0.45); else mixPose(out, w, c, (k - 0.45) / 0.55);
+  if (n && l[n - 1] === 'spin') out[POSE.root[0] + 1] = 0; if (!f.grounded) { out[POSE.fL[0] + 1] += 0.18; out[POSE.fR[0] + 1] += 0.22; } return out;
+}
 const A = {
   guard: P({ hL: [-0.3, 0.22, 0.45], hR: [-0.3, 0.12, 0.4], ch: [0.28, 0, 0], hip: [0, -0.2, -0.02], hd: [0.1, 0, 0], hipR: [0, 0, 0], ex: [-0.8, 0] }),
   gather: P({ hL: [0.3, -0.5, 0.25], hR: [0.3, -0.5, 0.25], ch: [-0.08, 0, 0], hipR: [0, 0, 0], hip: [0, -0.24, 0], hd: [-0.2, 0, 0], fL: [0.3, 0, 0.05, 0], fR: [0.3, 0, -0.05, 0], jaw: 0.3 }),
@@ -66,7 +77,7 @@ function strike(out, f) {
 function target(f, time, spd) {
   const o = tmp;
   switch (f.st) {
-    case 'atk': return [strike(o, f), 60];
+    case 'atk': return [f.move === 'flurry' ? flurry(o, f) : strike(o, f), 60];
     case 'dash': return [f.dashDir > 0 ? A.dashF : A.dashB, 26]; case 'guard': return [A.guard, 34]; case 'gather': o.set(A.gather); o[POSE.hip[0]] = Math.sin(time * 55) * 0.006; return [o, 14];
     case 'stun': return [f.hurtSide > 0 ? A.hitA : A.hitB, 40]; case 'blink': return [A.blink, 40]; case 'win': return [A.cheer, 7];
     case 'air': o.set(A.fly); o[POSE.root[0]] = -0.55 - clamp(f.t / 26, 0, 1) * 0.75 ; o[POSE.root[0] + 2] = Math.sin(f.t * 0.16) * 0.2; return [o, 24];

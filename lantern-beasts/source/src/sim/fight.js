@@ -59,11 +59,11 @@ export class Fight {
   }
 
   /* ---- being hit ---- */
-  strike(a, b, m) {
+  strike(a, b, m, big = false) {
     const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz) || 0.001;
     if (b.safe || d > m.reach * a.def.reach + a.def.radius * 0.6 + b.def.radius || Math.abs(b.center - a.center) > 1.7) return false;
     if (d > 0.6 && (dx * a.lock.x + dz * a.lock.z) / d < 0.6) return false;
-    return this.hurt(a, b, { ...m, kind: a.move === 'heavy' || a.move === 'smash' || a.move.startsWith('chase') || a.move === 'q4' ? 'heavy' : 'quick' }, { x: dx / d, z: dz / d });
+    return this.hurt(a, b, { ...m, kind: big || m.breaks || a.move.startsWith('chase') || a.move === 'q4' ? 'heavy' : 'quick' }, { x: dx / d, z: dz / d });
   }
 
   // Returns true when the attack connected in any way (hit, guarded or answered).
@@ -87,7 +87,7 @@ export class Fight {
     const dealt = this.damage(a, b, m.dmg * scale); a.comboDmg += dealt;
     a.addGlow(FIGHT.glowPerHit); if (!(b.kindled > 0)) b.addGlow(FIGHT.glowPerHurt);
     b.beam = null; b.hurtSide = a.combo % 2 ? 1 : -1;
-    const said = COMBOS.find((c) => c.path === a.trail.join(' ')); if (said && a.combo > 2 && a.said !== a.trail.length + said.name) { a.said = a.trail.length + said.name; this.emit('named', { who: a.index, name: said.name }); }
+    const said = (a.move !== 'flurry' || a.beats > 7) && COMBOS.find((c) => c.path === a.trail.join(' ')); if (said && a.combo > 2 && a.said !== a.trail.length + said.name) { a.said = a.trail.length + said.name; this.emit('named', { who: a.index, name: said.name }); }
     const launch = m.launch || (a.combo >= FIGHT.comboLimit || (!b.grounded && m.kind !== 'beam') ? [6, 4] : null);
     if (launch && b.hp > 0) {
       b.set('air'); b.v = { x: dir.x * launch[0], y: launch[1], z: dir.z * launch[0] }; b.grounded = false;
@@ -128,13 +128,14 @@ export class Fight {
 
   /* ---- blasts ---- */
   shoot(a, b) {
-    const k = a.def.blast;
+    // Shots at someone already knocked into the air fly faster and turn harder
+    const up = b.st === 'air', k = up ? { ...a.def.blast, speed: Math.max(30, a.def.blast.speed * 1.9), home: 9 } : a.def.blast;
     for (let i = 0; i < k.count; i++) {
       const off = (i - (k.count - 1) / 2) * k.spread * 2, c = Math.cos(off), s = Math.sin(off);
       const dx = a.dir.x * c - a.dir.z * s, dz = a.dir.x * s + a.dir.z * c;
       const p = { x: a.p.x + a.dir.x * (a.def.radius + 0.5), y: a.p.y + a.def.height * 0.62, z: a.p.z + a.dir.z * (a.def.radius + 0.5) };
       const d = Math.hypot(b.p.x - p.x, b.p.z - p.z) || 1, vy = ((b.center - p.y) / d) * k.speed;
-      this.shots.push({ id: ++this.id, by: a.index, p, prev: { ...p }, v: { x: dx * k.speed, y: clamp(vy, -9, 9), z: dz * k.speed }, life: 110, k });
+      this.shots.push({ id: ++this.id, by: a.index, p, prev: { ...p }, v: { x: dx * k.speed, y: clamp(vy, up ? -20 : -9, up ? 20 : 9), z: dz * k.speed }, life: 110, k });
     }
     this.emit('shoot', { who: a.index });
   }

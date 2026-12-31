@@ -1,5 +1,5 @@
 // Checks for scoring, saving, gifts and fight rules. No browser needed.
-import assert from 'node:assert'; import { Fight, scoreFight } from '../src/sim/fight.js'; import { emptyInput } from '../src/sim/fighter.js'; import { byId, ROSTER } from '../src/roster.js'; import { readChallenge } from '../src/share.js'; import { Brain } from '../src/sim/ai.js'; import { clean, KEYS } from '../src/save.js'; import { GIFTS, GIFT_RULES, FIGHT, ARENA } from '../src/config.js';
+import assert from 'node:assert'; import { Fight, scoreFight } from '../src/sim/fight.js'; import { emptyInput } from '../src/sim/fighter.js'; import { byId, ROSTER } from '../src/roster.js'; import { readChallenge } from '../src/share.js'; import { Brain } from '../src/sim/ai.js'; import { clean, KEYS } from '../src/save.js'; import { COMBOS, GIFTS, GIFT_RULES, FIGHT, ARENA } from '../src/config.js';
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok  ' + name); }, mk = (o = {}) => new Fight(byId('quillow'), byId('brackjaw'), { intro: false, gifts: false, endless: false, ...o }), go = (f, k, a = {}, b = {}) => { for (let i = 0; i < k; i++) f.step([{ ...emptyInput(), ...(i ? { ...a, quick: false, heavy: false, beam: false, kindle: false } : a) }, { ...emptyInput(), ...b }]); }, near = (f) => { f.f[0].p.x = -0.7; f.f[1].p.x = 0.8; };
 t('a quick strike connects and hurts', () => { const f = mk(); near(f); go(f, 20, { quick: true }); assert(f.f[1].hp < f.f[1].def.hp); });
 t('a guard cuts most of the damage', () => { const f = mk(); near(f); go(f, 12, {}, { guard: true }); go(f, 20, { quick: true }, { guard: true }); const d = f.f[1].def.hp - f.f[1].hp; assert(d > 0 && d < 6, 'took ' + d); });
@@ -13,7 +13,20 @@ t('running out of time gives it to the healthier fighter', () => { const f = mk(
 for (const k in GIFTS) t(`gift: ${GIFTS[k].name} lands in reach, works and vanishes`, () => { for (let s = 0; s < 200; s++) { const f = mk({ seed: s }), g = f.tossGift(k); assert(Math.hypot(g.x, g.z) <= GIFT_RULES.radius && GIFT_RULES.radius < ARENA.radius - 1); assert(f.f.every((x) => Math.hypot(x.p.x - g.x, x.p.z - g.z) >= GIFT_RULES.clear)); f.f[0].hp = 500; f.f[0].glow = 0; f.f[0].p = { x: g.x, y: 0, z: g.z }; go(f, 100); assert.equal(f.gifts.length, 0); if (k === 'gourd') assert(f.f[0].hp >= 625); if (k === 'oil') assert(f.f[0].glow >= 44); if (k === 'pepper') assert(f.f[0].power() > f.f[0].def.power); } });
 t('scores add up, and losing earns no victory points', () => { const f = mk(); f.result = { winner: 0 }; f.time = 50; const s = scoreFight(f, 0, 2); assert.equal(s.total, Object.values(s.parts).reduce((a, b) => a + b) * 2); assert.equal(s.rank, 'S'); f.result.winner = 1; assert.equal(scoreFight(f, 0, 2).parts.win, 0); });
 t('easy combos: one button gives the full chain, for every fighter', () => { for (const d of ROSTER) for (const e of ROSTER) { const f = new Fight(d, e, { intro: false, gifts: false }); near(f); f.f[0].easy = true; let best = 0, named = 0; for (let i = 0; i < 260; i++) { f.step([{ ...emptyInput(), quick: i % 9 === 0 }, emptyInput()]); best = Math.max(best, f.f[0].combo); named += f.drain().filter((x) => x.type === 'named').length; } assert(best >= 6 && named, d.id + ' on ' + e.id + ' ' + best); } });
-t('strikes flow into blasts and beams', () => { for (const [k, w] of [['blast', 'Sparkburst'], ['beam', 'Festival Finish']]) { const f = mk(); near(f); f.f[0].glow = 80; const seq = k === 'blast' ? ['quick', 'quick', 'blast'] : ['quick', 'quick', 'quick', 'beam'], got = []; let n = 0; for (let i = 0; i < 160; i++) { const q = i % 14 === 0 && n < seq.length ? { [seq[n++]]: true } : {}; f.step([{ ...emptyInput(), ...q }, emptyInput()]); got.push(...f.drain().filter((x) => x.type === 'named').map((x) => x.name)); } assert(got.includes(w), w + ' ' + got); } });
+// Presses every named combo the way a player would, on every pairing of beasts
+t('all ' + COMBOS.length + ' combos work for every fighter', () => {
+  const fails = [];
+  for (const c of COMBOS) for (const d of ROSTER) for (const e of ROSTER) {
+    const f = new Fight(d, e, { intro: false, gifts: false }), a = f.f[0], got = []; near(f); if (c.keys[0] === 'dash') a.p.x = -2.6; a.easy = true; a.glow = 80; let n = 0, last = -99;
+    for (let i = 0; i < 320; i++) {
+      const k = c.keys[n], inp = emptyInput(); let ready = i - last >= 11; if (k === 'heavy' && f.f[1].st === 'air' && a.st === 'free' && !a.canChase(f.f[1])) ready = false;
+      if (ready && n < c.keys.length) { last = i; n++; if (k === 'dash') { inp.dash = 1; last = i - 3; } else if (k.includes('+')) { inp.mx = k.startsWith('toward') ? 1 : -1; inp.heavy = true; } else inp[k] = true; if (k === 'jump') last = i - 4; }
+      f.step([inp, emptyInput()]); got.push(...f.drain().filter((x) => x.type === 'named').map((x) => x.name));
+    }
+    if (!got.includes(c.name)) fails.push(`${c.name}: ${d.id} on ${e.id} [${a.trail.join(' ')}] ${got}`);
+  }
+  assert(!fails.length, fails.length + ' failed\n' + fails.slice(0, 25).join('\n'));
+});
 t('easy opponents never step behind you', () => { let k = 0; for (let s = 0; s < 40; s++) { const f = mk({ seed: s }), a = new Brain('hard', {}, s), b = new Brain('easy', {}, s + 99); while (f.phase !== 'done') f.step([a.think(f.f[0], f.f[1], f), b.think(f.f[1], f.f[0], f)]); k += f.f[1].stats.blinks; } assert.equal(k, 0); });
 t('presses made during an impact freeze are kept', () => { const f = mk(); near(f); f.freeze = 13; go(f, 14, { heavy: true }); go(f, 1); assert.equal(f.f[0].st, 'atk'); });
 t('holding gather at full glow stays calm', () => { const f = mk(); f.f[0].glow = 99; go(f, 200, { gather: true }); assert(f.drain().filter((e) => e.type === 'gather').length <= 1); });

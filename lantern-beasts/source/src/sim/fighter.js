@@ -43,7 +43,7 @@ export class Fighter {
   }
 
   step(inp, foe, fight) {
-    this.t++;
+    this.t++; if (this.dashed > 0) this.dashed--;
     if (this.boost > 0) this.boost -= DT;
     this.tickGlow(fight);
     const fn = this['do_' + this.st];
@@ -78,16 +78,16 @@ export class Fighter {
     if (this.glow >= FIGHT.beamCost && this.take('beam')) return this.startBeam(fight);
     if (this.take('heavy')) {
       if (this.canChase(foe)) return this.startChase(foe, fight);
-      return this.startMove('heavy', fight);
+      return this.open(!this.grounded ? 'spike' : inp.mx > 0.5 ? 'lift' : inp.mx < -0.5 ? 'sweep' : 'heavy', fight);
     }
-    if (this.take('quick')) return this.startMove('q1', fight);
+    if (this.take('quick')) return this.open(!this.grounded ? 'a1' : this.dashDir > 0 && this.dashed > 0 ? 'rush' : 'q1', fight);
     if (this.glow >= FIGHT.blastCost && this.take('blast')) return this.startBlast(fight);
     if (inp.guard && this.grounded) { this.set('guard'); fight.emit('guardUp', { who: this.index }); return true; }
     if (this.take('jump') && this.hops > 0) {
       this.hops--; this.v.y = this.def.jump * (this.grounded ? 1 : 0.85);
       fight.emit('jump', { who: this.index, air: !this.grounded }); this.grounded = false; this.set('free'); return true;
     }
-    if (inp.dash) { this.dashDir = inp.dash; this.set('dash'); fight.emit('dash', { who: this.index }); return true; }
+    if (inp.dash) { this.dashDir = inp.dash; this.dashed = 30; this.set('dash'); fight.emit('dash', { who: this.index }); return true; }
     if (inp.gather && this.grounded && !(this.kindled > 0) && this.glow < FIGHT.maxGlow) { this.set('gather'); fight.emit('gather', { who: this.index }); return true; }
     return false;
   }
@@ -116,21 +116,27 @@ export class Fighter {
     if (this.stun > 0) this.stun--;
     else if (!inp.guard) this.set('free');
   }
+  // First strike of a new string
+  open(name, fight) { this.trail = []; this.dashed = 0; return this.startMove(name, fight); }
   startMove(name, fight) {
     this.move = name; this.queued = null; this.set('atk');
-    if (!name.startsWith('chase')) { if (name === 'q1' || name === 'heavy') this.trail = []; this.trail.push(name); }
+    this.beats = 0; if (!name.startsWith('chase')) this.trail.push(name);
+    if (name === 'flurry') { this.glow = Math.max(0, this.glow - FIGHT.flurryCost); fight.emit('signature', { who: this.index }); }
     this.lock = { ...this.dir }; fight.emit('swing', { who: this.index, move: name }); return true;
   }
   do_atk(inp, foe, fight) {
     const m = MOVES[this.move], d = Math.hypot(foe.p.x - this.p.x, foe.p.z - this.p.z);
     const want = this.def.radius + foe.def.radius + 0.35;
     if (this.t <= m.startup) {
+      if (m.air) { this.v.y = this.move === 'spike' ? Math.max(this.v.y, 1) : Math.min(1.2, Math.max(this.v.y, 0.9)); if (this.p.y > foe.p.y + 1) this.v.y = -3; }
       const go = d > want && d < 4.2 ? Math.min((d - want) * 14, m.step * 1.35) : 0;
       this.v.x = this.lock.x * go; this.v.z = this.lock.z * go;
       if (!this.grounded) this.v.y = Math.max(this.v.y, 0.3);
-    } else this.brake(0.3);
-    if (this.t > m.startup && this.t <= m.startup + m.active && !this.hitDone && fight.strike(this, foe, m)) this.hitDone = true;
+    } else if (m.multi && d > want + 0.1) { this.face(foe); this.lock = { ...this.dir }; this.v.x = this.dir.x * 5; this.v.z = this.dir.z * 5; } else this.brake(0.3);
+    if (m.multi) this.beat(m, foe, fight);
+    else if (this.t > m.startup && this.t <= m.startup + m.active && !this.hitDone && fight.strike(this, foe, m)) this.hitDone = true;
     if (this.t > 2 && !this.queued) {
+      if (m.multi) return void (this.t >= m.startup + m.active + m.recover && this.set('free'));
       if (this.take('heavy')) this.queued = 'heavy'; else if (this.take('quick')) this.queued = m.next || (this.easy && this.move !== 'chase2' ? 'chase' : null);
       else if (this.hitDone && this.glow >= FIGHT.blastCost && this.take('blast')) this.queued = 'blast';
     }
@@ -139,11 +145,24 @@ export class Fighter {
     else if (this.queued === 'blast') { if (this.t >= after) { this.queued = null; this.face(foe); return void this.startBlast(fight); } }
     else if (this.queued && this.t >= after) {
       const q = this.queued; this.queued = null; this.face(foe);
-      if (q === 'heavy') { if (this.canChase(foe)) return void this.startChase(foe, fight); if (!MOVES[this.move].breaks && !this.move.startsWith('chase')) return void this.startMove('smash', fight); }
+      if (q === 'heavy') { if (this.canChase(foe)) return void this.startChase(foe, fight); const h = this.followUp(); if (h) return void this.startMove(h, fight); }
       else return void this.startMove(q, fight);
     }
     if (this.hitDone && this.t >= after && this.glow >= FIGHT.beamCost && this.take('beam')) return void this.startBeam(fight);
     if (this.t >= m.startup + m.active + m.recover) this.set('free');
+  }
+  // What a heavy press turns into, depending on the strike before it
+  followUp() {
+    if (this.move === 'q3' && this.hitDone && this.glow >= FIGHT.flurryCost) return 'flurry';
+    if (this.move === 'a1' || this.move === 'a2') return 'spike';
+    return MOVES[this.move].breaks || this.move === 'q4' || this.move.startsWith('chase') ? null : 'smash';
+  }
+  // The signature rush lands on a fixed drum pattern and ends with one big blow
+  beat(m, foe, fight) {
+    if (this.t !== m.multi[this.beats]) return;
+    const last = ++this.beats === m.multi.length;
+    if (fight.strike(this, foe, last ? { ...m, ...m.last } : m, last)) this.hitDone = true;
+    fight.emit('beat', { who: this.index, last });
   }
   canChase(foe) { return foe.st === 'air' && foe.t > 4 && this.combo > 0 && this.chases < FIGHT.chaseMax && this.glow >= (this.easy ? 0 : FIGHT.chaseCost); }
   startChase(foe, fight) {

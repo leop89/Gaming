@@ -21,16 +21,33 @@ function limbs(r, o) {
 }
 // Eyes sit on the skin wherever the head shape happens to be
 function eyes(m, P, c, dir, r, iris, o = {}) {
-  m.bone = 2;
+  m.bone = 2; r *= 1.32; const dark = V.mul(iris, 0.32);
   for (const s of S) {
-    const d = V.norm([s * dir[0], dir[1], dir[2]]), at = skin(P, c, d), q = Q.fromTo([0, 0, 1], V.norm([d[0] * (o.turn ?? 0.75), d[1] * 0.4, d[2]]));
+    const d = V.norm([s * dir[0], dir[1], dir[2]]), at = skin(P, c, d), q = Q.fromTo([0, 0, 1], V.norm([d[0] * (o.turn ?? 0.75), d[1] * 0.4, d[2]])), tilt = Q.mul(q, Q.axis(0, 0, 1, s * 0.2));
     const put = (x, y, z) => V.add(at, Q.rot(q, [x * s * r, y * r, z * r])), sz = (x, y, z) => [x * r, y * r, z * r];
-    m.ball(put(0, 0, -0.25), sz(1, o.tall ?? 1.1, 0.7), o.white || [0.95, 0.92, 0.86], 0.9, q, 14);
-    m.ball(put(-0.08, 0, 0.2), sz(0.66, 0.74, 0.34), iris, 0.95, q, 12); m.ball(put(-0.1, 0, 0.34), sz(o.slit ?? 0.34, 0.5, 0.24), [0.02, 0.015, 0.03], 1, q, 10);
-    m.ball(put(0.2, 0.34, 0.5), sz(0.17, 0.17, 0.08), [1, 1, 1], 2, q, 6);
-    const lid = Q.mul(q, Q.axis(0, 0, 1, s * (o.brow ?? 0.32))); m.ball(put(0, 0.62, -0.02), sz(1.2, 0.52, 0.86), o.lid || [0.1, 0.07, 0.1], 0.1, lid, 12);
+    m.ball(put(0, 0, -0.3), sz(1.16, (o.tall ?? 1) * 0.94, 0.68), o.white || [0.98, 0.96, 0.92], 0.05, tilt, 16);
+    m.ball(put(-0.1, 0, 0.12), sz(0.62, 0.8, 0.32), dark, 0.05, q, 14); m.ball(put(-0.1, -0.12, 0.17), sz(0.52, 0.62, 0.3), iris, 1.22, q, 14); m.ball(put(-0.12, 0.02, 0.3), sz(o.slit ?? 0.24, 0.44, 0.2), [0.02, 0.015, 0.03], 0.05, q, 10);
+    m.ball(put(0.14, 0.32, 0.42), sz(0.2, 0.22, 0.08), [1, 1, 1], 2, q, 8); m.ball(put(-0.32, -0.36, 0.38), sz(0.09, 0.1, 0.06), [1, 1, 1], 1.7, q, 6);
+    const b = o.brow ?? 0.32, a0 = put(-1.12, 0.1 + b * 0.1, 0.32), a1 = put(-0.25, 0.62, 0.46), a2 = put(0.75, 0.86 + b * 0.5, 0.2), a3 = put(1.55, 1.05 + b * 1.1, -0.35); // lash line sweeping up and out
+    m.tube([a0, a1, a2, a3], [0.1 * r, 0.24 * r, 0.24 * r, 0.02 * r], [0.03, 0.02, 0.035], 0.05, 7); const lid = Q.mul(q, Q.axis(0, 0, 1, s * b)); m.ball(put(0, 0.78, -0.1), sz(1.32, 0.46, 0.8), o.lid || [0.1, 0.07, 0.1], 0.05, lid, 12);
+    m.tube([put(-1.3, 0.72, 0.5), put(-0.2, 1.22 + b * 0.3, 0.55), put(1.5, 1.95 + b * 0.9, -0.1)], [0.26 * r, 0.24 * r, 0.03 * r], o.browC || [0.05, 0.03, 0.05], 0.05, 7);
   }
 }
+// Big swept locks: thick at the root, pinched to a point
+function lock(m, a, dir, len, w, col, tip, bend = [0, -0.25, 0], g = 0.3) {
+  const d = V.norm(dir), pt = (t) => V.add(V.add(a, V.mul(d, len * t)), V.mul(bend, len * t * t)); m.tube([V.sub(a, V.mul(d, w * 0.4)), pt(0.18), pt(0.45), pt(0.75), pt(1)], [w * 0.75, w, w * 0.78, w * 0.4, 0.002], (t) => mixc(col, tip, (t - 0.45) * 1.8), g, 7, false);
+}
+// Shoulder guard, sitting on the upper arm
+function pauldron(m, r, s, col, edge, u = 1, layers = 3) {
+  const sh = [s * r.sh[0], r.sh[1], r.sh[2]], d = V.norm([s, -0.45, 0]); m.bone = L(s, 3, 5);
+  for (let k = 0; k < layers; k++) { const c = V.add(sh, V.add(V.mul(d, (0.02 + k * 0.062) * u), [0, (0.055 - k * 0.012) * u, 0])), q = Q.axis(0, 0, 1, -s * (0.5 + k * 0.18)); m.ball(c, [0.125 * u, 0.06 * u, (0.145 - k * 0.01) * u], col, 0.75, q, 14); m.ball(V.add(c, V.mul([s * 0.6, -0.8, 0], 0.012 * u)), [0.13 * u, 0.048 * u, 0.152 * u], edge, 0.9, q, 14); }
+}
+// Scarf: a collar and two long tails streaming behind
+function scarf(m, r, col, u = 1, len = 0.75) {
+  m.bone = 1; const n = r.neck, y = n[1] - 0.02 * u; for (const k of [0, 1]) m.tube(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 6.283; return [Math.sin(a) * (0.125 + k * 0.012) * u, y - k * 0.045 * u + Math.cos(a) * -0.018 * u, n[2] - 0.02 + Math.cos(a) * 0.12 * u]; }), Array(13).fill(0.036 * u), V.mul(col, 1 - k * 0.12), 0.05, 7);
+  for (const s of S) { const pts = []; for (let i = 0; i <= 9; i++) { const t = i / 9; pts.push([s * (0.05 + t * 0.13) * u, y + (0.0 - t * 0.12 + Math.sin(t * 6 + s) * 0.05) * u, n[2] - (0.12 + t * len) * u]); } for (let i = 0; i < 9; i++) { const w = (q) => (0.045 + 0.05 * q) * u, a = pts[i], b = pts[i + 1], up = (p, k) => [p[0], p[1] + k, p[2]]; for (const f of [0, 1]) { const Z = [up(a, w(i / 9)), up(b, w((i + 1) / 9)), up(b, -w((i + 1) / 9)), up(a, -w(i / 9))]; f ? m.quad(Z[3], Z[2], Z[1], Z[0], col, 0.05) : m.quad(...Z, V.mul(col, 0.8), 0.05); } } }
+}
+const glow = (m, pts, rad, a, b, k = 2.4) => m.tube(pts, rad, (t) => mixc(a, b, t), 1 + (k - 1) * 0.62, 7);
 const claws = (m, r, bones, n, w, len, col, y) => { for (const s of S) { m.bone = L(s, ...bones); for (let k = 0; k < n; k++) { const x = s * r.hip[0] + (k - (n - 1) / 2) * w; m.cone([x, y, r.hip[2] + len.z], [x * 1.02, y * 0.35, r.hip[2] + len.z + len.l], len.r, 0.006, col, 0.8, 6); } } };
 const wrist = (r, s, k = 1) => { const d = V.norm([s * r.armDir[0], r.armDir[1], r.armDir[2]]); return { p: V.add([s * r.sh[0], r.sh[1], r.sh[2]], V.mul(d, r.arm[0] + r.arm[1] * k)), d }; };
 
@@ -76,11 +93,12 @@ function quillow() {
   sdf(m, P, CELL, (p, c, n, b, k) => folds(p, c, k) || (n[2] > 0.3 && Math.abs(p[0]) < 0.15 && p[1] < 1.4 && p[1] > 0.95 && p[2] > 0.08 ? [...mixc(cream, plum, Math.abs(p[0]) * 5.5), FUR] : null));
   for (let i = 0; i < 230; i++) { // swept-back pine quills from brow to waist
     const u = (i * 0.618) % 1, k = i / 230, y = 1.0 + k * 0.8, head = y > 1.52, a = -Math.PI / 2 + (u - 0.5) * (head ? 2.5 : 2.1), rad = head ? 0.15 * Math.sqrt(Math.max(0.08, 1 - ((y - 1.65) / 0.16) ** 2)) : 0.17;
-    const d = V.norm([Math.cos(a) * 0.75, head ? 0.35 : -0.25, Math.sin(a) * 1.15]), at = [Math.cos(a) * rad * (head ? 1 : 1.15), y, Math.sin(a) * rad * 0.95 + (head ? 0.05 : 0)], len = (head ? 0.25 : 0.2) + 0.1 * Math.sin(i * 2.4) ** 2; m.bone = head ? 2 : y > 1.12 ? 1 : 0; const g = mixc([0.05, 0.13, 0.09], [0.13, 0.26, 0.1], u);
-    m.tube([at, V.add(at, V.mul(d, len * 0.55)), V.add(at, V.add(V.mul(d, len), [0, -0.05, 0]))], [0.019, 0.013, 0.002], (t) => mixc(g, [0.72, 0.52, 0.2], t ** 4), 0.5, 5, false);
+    const d = V.norm([Math.cos(a) * 0.75, head ? 0.35 : -0.25, Math.sin(a) * 1.15]), at = [Math.cos(a) * rad * (head ? 1 : 1.15), y, Math.sin(a) * rad * 0.95 + (head ? 0.05 : 0)], len = (head ? 0.25 : 0.2) + 0.1 * Math.sin(i * 2.4) ** 2; m.bone = head ? 2 : y > 1.12 ? 1 : 0; const g = mixc([0.07, 0.24, 0.13], [0.24, 0.42, 0.13], u);
+    m.tube([at, V.add(at, V.mul(d, len * 0.55)), V.add(at, V.add(V.mul(d, len), [0, -0.05, 0]))], [0.019, 0.013, 0.002], (t) => mixc(g, [0.72, 0.52, 0.2], t ** 4), 0.47, 5, false);
   }
   m.bone = 2; m.ball([0, 1.6, 0.36], [0.03, 0.024, 0.022], [0.04, 0.03, 0.04], 0.95); eyes(m, P, [0, 1.65, 0.05], [0.46, 0.13, 1], 0.034, [0.85, 0.5, 0.12], { lid: plum, brow: 0.42 });
-  wraps(m, r, rust, linen, { z: 0.175, arm: 0.083, shin: 0.08 }); claws(m, r, [9, 12], 3, 0.045, { z: 0.19, l: 0.05, r: 0.012 }, bark, 0.04); return { rig: r, mesh: m, face: [0, 1.63, 0.08] };
+  wraps(m, r, rust, linen, { z: 0.175, arm: 0.083, shin: 0.08 }); claws(m, r, [9, 12], 3, 0.045, { z: 0.19, l: 0.05, r: 0.012 }, bark, 0.04); scarf(m, r, rust, 1, 0.8); for (const s of S) pauldron(m, r, s, [0.17, 0.11, 0.08], moss, 0.95);
+  m.bone = 2; for (let k = 0; k < 9; k++) { const x = (k - 4) / 4; lock(m, [x * 0.1, 1.77 - Math.abs(x) * 0.05, 0.02], [x * 0.55, 0.5 - Math.abs(x) * 0.15, -1], 0.42 - Math.abs(x) * 0.1, 0.042, [0.05, 0.16, 0.1], [0.45, 0.42, 0.14]); } const F = new Mesh(); { const m = F; m.bone = 1; for (let k = 0; k < 13; k++) { const a = Math.PI * (0.04 + 0.92 * k / 12), l = k % 2 ? 0.62 : 0.82, o = [Math.cos(a) * 0.36, 1.22 + Math.sin(a) * 0.3, -0.32], d = V.norm([Math.cos(a), Math.sin(a), -0.25]); glow(m, [o, V.add(o, V.mul(d, l * 0.5)), V.add(o, V.mul(d, l))], [0.012, 0.03, 0.002], [0.25, 0.75, 0.2], [1, 0.75, 0.2], 1.9); } } return { rig: r, mesh: m, form: F, face: [0, 1.63, 0.08] };
 }
 
 function vesper() {
@@ -101,7 +119,8 @@ function vesper() {
     m.bone = 2; const base = [s * 0.07, 1.62, 0.1], tip = [s * 0.32, 1.95, 0.22], mid = [s * 0.17, 1.82, 0.1]; m.tube([base, mid, tip], [0.014, 0.011, 0.004], ink, 0.3, 6);
     for (let k = 1; k < 9; k++) { const t = k / 9, at = t < 0.5 ? V.mix(base, mid, t * 2) : V.mix(mid, tip, t * 2 - 1), ln = 0.1 * Math.sin(t * 3); for (const z of S) m.cone(at, V.add(at, [s * -0.01 + z * ln * 0.75, ln * 0.55, z * ln * 0.3]), 0.009, 0.002, ivory, 0.1, 4); }
   }
-  eyes(m, P, [0, 1.47, 0.04], [0.55, 0.12, 1], 0.075, [0.5, 0.28, 0.75], { white: [0.12, 0.08, 0.2], slit: 0.42, tall: 1.2, lid: rose, brow: 0.15 }); return { rig: r, mesh: m, face: [0, 1.46, 0.08] };
+  eyes(m, P, [0, 1.47, 0.04], [0.55, 0.12, 1], 0.075, [0.5, 0.28, 0.75], { white: [0.12, 0.08, 0.2], slit: 0.42, tall: 1.2, lid: rose, brow: 0.15 }); m.bone = 1; for (const s of S) m.tube([[s * 0.2, 1.24, 0.1], [s * 0.1, 1.14, 0.19], [0, 1.1, 0.21]], [0.018, 0.018, 0.018], [0.78, 0.55, 0.22], 0.9, 6); m.ball([0, 1.09, 0.22], [0.045, 0.055, 0.025], [0.72, 0.5, 1], 1.8, null, 12);
+  m.bone = 2; for (let k = 0; k < 7; k++) { const x = (k - 3) / 3; lock(m, [x * 0.11, 1.62 - Math.abs(x) * 0.04, 0.02], [x * 0.8, 0.35, -1], 0.36, 0.045, [0.17, 0.12, 0.3], [0.6, 0.42, 0.75]); } const F = new Mesh(); { const m = F; for (const s of S) { m.bone = L(s, 15, 16); for (let k = 0; k < 5; k++) { const a = 1.15 - k * 0.42, l = 1.5 - k * 0.13, o = [s * 0.1, 1.16, -0.24], tip = [s * (0.1 + Math.cos(a) * l), 1.16 + Math.sin(a) * l, -0.42], mid = [s * (0.1 + Math.cos(a + 0.16) * l * 0.55), 1.16 + Math.sin(a + 0.16) * l * 0.55, -0.32]; glow(m, [o, mid, tip], [0.014, 0.05, 0.002], [0.5, 0.35, 1], [0.95, 0.7, 1], 1.8); m.ball(tip, 0.035, [0.95, 0.75, 1], 2.4, null, 8); } } } return { rig: r, mesh: m, form: F, face: [0, 1.46, 0.08] };
 }
 
 function brackjaw() {
@@ -116,7 +135,8 @@ function brackjaw() {
   for (const s of S) { for (let k = 0; k < 6; k++) barn(L(s, 3, 5), [s * 0.45, 1.22, 0.05], [s * (0.6 + 0.2 * k % 0.5), 0.9 - k * 0.12, Math.sin(k * 2.1) * 0.8], 0.05 + 0.016 * (k % 3));
     m.bone = 17; m.tube([[s * 0.19, 1.3, 0.5], [s * 0.27, 1.38, 0.6], [s * 0.27, 1.56, 0.66], [s * 0.22, 1.68, 0.63]], [0.05, 0.048, 0.032, 0.005], (t) => mixc([0.66, 0.52, 0.36], [0.97, 0.92, 0.8], t * 1.6), 0.8, 8);
     m.bone = 2; m.ball([s * 0.11, 1.585, 0.665], [0.026, 0.02, 0.014], [0.04, 0.05, 0.07], 0.6, null, 8); const w = wrist(r, s, 0.55); m.bone = L(s, 4, 6); for (let k = -1; k < 2; k++) m.tube([V.add(w.p, V.mul(w.d, k * 0.065 - 0.028)), V.add(w.p, V.mul(w.d, k * 0.065)), V.add(w.p, V.mul(w.d, k * 0.065 + 0.028))], [0.135, 0.155, 0.135], [0.5, 0.39, 0.25], 0.15, 12, false); }
-  eyes(m, P, [0, 1.52, 0.2], [0.72, 0.42, 1], 0.055, [0.1, 0.72, 0.72], { lid: deep, brow: 0.45 }); claws(m, r, [9, 12], 3, 0.105, { z: 0.27, l: 0.07, r: 0.042 }, shell, 0.07); return { rig: r, mesh: m, face: [0, 1.48, 0.24] };
+  eyes(m, P, [0, 1.52, 0.2], [0.72, 0.42, 1], 0.055, [0.1, 0.72, 0.72], { lid: deep, brow: 0.45 }); claws(m, r, [9, 12], 3, 0.105, { z: 0.27, l: 0.07, r: 0.042 }, shell, 0.07); for (const s of S) pauldron(m, r, s, [0.5, 0.36, 0.16], [0.78, 0.6, 0.28], 1.6, 2); m.bone = 1; m.tube([[0.38, 1.38, 0.12], [0.16, 1.16, 0.34], [-0.1, 0.96, 0.33], [-0.3, 0.84, 0.22]], [0.035, 0.035, 0.035, 0.035], [0.28, 0.17, 0.1], 0.2, 7); m.lathe([0.1, 1.06, 0.33], [[0.075, 0], [0.075, 0.025], [0.05, 0.03], [0, 0.03]], [0.78, 0.58, 0.22], 0.95, 14);
+  m.bone = 2; for (let k = 0; k < 6; k++) lock(m, [0, 1.71 - k * 0.055, 0.22 - k * 0.075], [0, 1 - k * 0.12, -0.6 - k * 0.12], 0.3 - Math.abs(k - 2) * 0.025, 0.06, [0.1, 0.26, 0.32], [0.3, 0.7, 0.72], [0, 0, -0.3]); const F = new Mesh(); { const m = F; m.bone = 2; for (let k = 0; k < 7; k++) { const o = [0, 1.72 - k * 0.06, 0.24 - k * 0.09]; glow(m, [o, V.add(o, [0, 0.28 - k * 0.02, -0.14]), V.add(o, [0, 0.42 - k * 0.03, -0.42])], [0.05, 0.05, 0.002], [0.05, 0.5, 0.75], [0.6, 1, 1], 1.8); } for (const s of S) { m.bone = L(s, 4, 6); for (let k = 0; k < 4; k++) { const w = wrist(r, s, 0.25 + k * 0.17), o = V.add(w.p, [0, 0.02, -0.12]); glow(m, [o, V.add(o, [s * 0.06, 0.08, -0.16]), V.add(o, [s * 0.04, 0.22, -0.32])], [0.04, 0.035, 0.002], [0.05, 0.5, 0.75], [0.6, 1, 1], 1.8); } } } return { rig: r, mesh: m, form: F, face: [0, 1.48, 0.24] };
 }
 
 function skirl() {
@@ -136,7 +156,8 @@ function skirl() {
   m.bone = 14; for (let k = 0; k < 9; k++) { const a = (k - 4) * 0.17; feather([Math.sin(a) * 0.09, 0.97, -0.34], [Math.sin(a) * 1.1, -0.75, -0.8], 0.44 - Math.abs(k - 4) * 0.025, 0.06, white, k % 2 ? ink : sea, [0, 1, -0.6]); }
   m.bone = 2; m.tube([[0, 1.875, 0.18], [0, 1.865, 0.33], [0, 1.84, 0.5], [0, 1.81, 0.6]], [0.045, 0.032, 0.018, 0.004], (t) => mixc([0.85, 0.65, 0.25], ink, t * 0.9), 0.7, 8); m.bone = 17; r.jaw = [0, 1.84, 0.16]; m.tube([[0, 1.845, 0.17], [0, 1.835, 0.33], [0, 1.815, 0.52]], [0.032, 0.02, 0.004], [0.62, 0.45, 0.2], 0.7, 7);
   wraps(m, r, red, white, { u: 0.86, z: 0.2, arm: 0.001, shin: 0 });
-  eyes(m, P, [0, 1.87, 0.07], [0.95, 0.12, 0.85], 0.034, [0.9, 0.62, 0.1], { lid: ink, turn: 1, brow: 0.35 }); return { rig: r, mesh: m, face: [0, 1.82, 0.12] };
+  eyes(m, P, [0, 1.87, 0.07], [0.95, 0.12, 0.85], 0.034, [0.9, 0.62, 0.1], { lid: ink, turn: 1, brow: 0.35 }); m.bone = 1; for (const s of S) m.tube([[s * 0.19, 1.4, 0.05], [s * 0.1, 1.24, 0.17], [-s * 0.05, 1.08, 0.18]], [0.03, 0.034, 0.03], [0.09, 0.24, 0.28], 0.1, 8); for (const s of S) pauldron(m, r, s, [0.09, 0.24, 0.28], [0.82, 0.63, 0.28], 0.72, 2);
+  m.bone = 2; for (let k = 0; k < 5; k++) { const x = (k - 2) / 2; lock(m, [x * 0.035, 1.95, -0.02], [x * 0.35, 0.55 - Math.abs(x) * 0.2, -1], 0.55 - Math.abs(x) * 0.12, 0.03, red, [0.98, 0.5, 0.2], [0, -0.15, 0]); } const F = new Mesh(); { const m = F; m.bone = 14; for (let k = 0; k < 7; k++) { const x = (k - 3) / 3, pts = []; for (let i = 0; i <= 7; i++) { const t = i / 7; pts.push([x * (0.06 + t * 0.95), 0.98 + t * (0.85 - Math.abs(x) * 0.35) + Math.sin(t * 5 + k) * 0.06, -0.32 - t * 0.85]); } glow(m, pts, [0.012, 0.022, 0.028, 0.03, 0.028, 0.024, 0.016, 0.002], [0.2, 0.85, 0.5], [0.85, 1, 0.7], 1.75); m.ball(pts[6], 0.05, [0.7, 1, 0.75], 2.1, null, 8); } } return { rig: r, mesh: m, form: F, face: [0, 1.82, 0.12] };
 }
 
 function tallowmane() {
@@ -155,7 +176,7 @@ function tallowmane() {
     const w = wrist(r, s, 0.8); m.bone = L(s, 4, 6); m.tube([V.sub(w.p, V.mul(w.d, 0.06)), w.p, V.add(w.p, V.mul(w.d, 0.06))], [0.088, 0.098, 0.088], brass, 0.95, 12, false);
   }
   wraps(m, r, [0.6, 0.4, 0.14], [0.3, 0.27, 0.25], { z: 0.185, arm: 0.104, shin: 0 }); m.bone = 1; m.tube([[-0.2, 1.27, 0.15], [-0.11, 1.2, 0.25], [0, 1.17, 0.29], [0.11, 1.2, 0.25], [0.2, 1.27, 0.15]], [0.016, 0.016, 0.016, 0.016, 0.016], brass, 0.95, 6); m.lathe([0, 1.05, 0.3], [[0.07, 0], [0.06, 0.03], [0.042, 0.085], [0.015, 0.11], [0, 0.112]], brass, 0.95, 14); m.ball([0, 1.05, 0.3], 0.022, coal, 0.5);
-  eyes(m, P, [0, 1.54, 0.1], [0.72, 0.18, 1], 0.048, [1.0, 0.55, 0.12], { lid: coal, slit: 0.62, white: [0.98, 0.8, 0.45], brow: 0.3 }); return { rig: r, mesh: m, face: [0, 1.56, 0.12] };
+  eyes(m, P, [0, 1.54, 0.1], [0.72, 0.18, 1], 0.048, [1.0, 0.55, 0.12], { lid: coal, slit: 0.62, white: [0.98, 0.8, 0.45], brow: 0.3 }); for (const s of S) pauldron(m, r, s, [0.42, 0.1, 0.1], brass, 1.05); m.bone = 2; for (let k = 0; k < 13; k++) { const a = Math.PI * (0.02 + 0.96 * k / 12); for (const h of [0, 1]) lock(m, [Math.cos(a) * 0.12, 1.66 - h * 0.13, -0.05 - Math.sin(a) * 0.08], [Math.cos(a) * 0.9, 0.12 - h * 0.35, -Math.sin(a) - 0.3], 0.36 - h * 0.04, 0.045, wax, [1, 0.62, 0.3], [0, -0.3, 0], 0.4); } const F = new Mesh(); { const m = F; m.bone = 2; for (let k = 0; k < 7; k++) { const a = Math.PI * (k / 6), x = Math.cos(a) * 0.27, y = 1.98 + Math.sin(a) * 0.22, o = [x, y, -0.14]; m.cone([x, y - 0.13, -0.14], o, 0.026, 0.022, [1, 0.85, 0.6], 1.2, 8); glow(m, [o, V.add(o, [0, 0.07, 0]), V.add(o, [x * 0.12, 0.2, -0.02]), V.add(o, [x * 0.2, 0.36, -0.04])], [0.012, 0.045, 0.032, 0.002], [1, 0.8, 0.35], [1, 0.3, 0.05], 2.6); } for (const s of S) { m.bone = L(s, 4, 6); const w = wrist(r, s, 1.05); for (let k = 0; k < 4; k++) { const a = k * 1.57, o = V.add(w.p, [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05]); glow(m, [o, V.add(o, [Math.cos(a) * 0.06, 0.1, Math.sin(a) * 0.06]), V.add(o, [0, 0.26, -0.05])], [0.035, 0.035, 0.002], [1, 0.7, 0.3], [1, 0.25, 0.05], 2.2); } } } return { rig: r, mesh: m, form: F, face: [0, 1.56, 0.12] };
 }
 
 function harrow() {
@@ -176,6 +197,7 @@ function harrow() {
   }
   m.bone = 1; m.lathe([0, 1.17, 0.45], [[0.1, 0], [0.09, 0.05], [0.065, 0.14], [0.025, 0.185], [0, 0.188]], [0.66, 0.43, 0.16], 0.95, 16);
   m.bone = 2; m.tube([[-0.07, 1.83, 0.74], [-0.055, 1.77, 0.78], [0, 1.745, 0.79], [0.055, 1.77, 0.78], [0.07, 1.83, 0.74]], [0.014, 0.014, 0.014, 0.014, 0.014], [0.7, 0.46, 0.17], 0.95, 6); for (const s of S) m.ball([s * 0.06, 1.88, 0.725], [0.028, 0.024, 0.02], [0.03, 0.02, 0.02], 0.7, null, 8);
-  eyes(m, P, [0, 2.03, 0.26], [0.85, 0.12, 0.9], 0.052, [1, 0.32, 0.1], { lid: mane, brow: 0.5, white: [0.98, 0.75, 0.4] }); return { rig: r, mesh: m, face: [0, 2.05, 0.3] };
+  eyes(m, P, [0, 2.03, 0.26], [0.85, 0.12, 0.9], 0.052, [1, 0.32, 0.1], { lid: mane, brow: 0.5, white: [0.98, 0.75, 0.4] }); for (const s of S) pauldron(m, r, s, iron, [0.62, 0.42, 0.16], 1.9, 3); m.bone = 1; for (let k = 0; k < 17; k++) { const a = -Math.PI / 2 + ((k - 8) / 8) * 1.75; lock(m, [Math.cos(a) * 0.33, 1.86, Math.sin(a) * 0.24 - 0.02], [Math.cos(a), -0.15, Math.sin(a)], 0.44, 0.085, mane, [0.62, 0.3, 0.14], [0, -0.55, 0], 0.2); }
+  m.bone = 17; for (let k = 0; k < 5; k++) lock(m, [(k - 2) * 0.05, 1.7, 0.46], [(k - 2) * 0.16, -1, 0.12], 0.36 - Math.abs(k - 2) * 0.05, 0.05, mane, [0.62, 0.3, 0.14], [0, 0, -0.1], 0.2); const F = new Mesh(); { const m = F; m.bone = 2; for (const s of S) for (const [x, y, z, dx, dy, l] of [[0.36, 2.36, 0.1, 0.1, 1, 0.5], [0.62, 2.5, 0.08, 0.5, 1, 0.62], [0.76, 2.78, 0.1, 0.9, 0.7, 0.5], [0.72, 3, 0.14, 0.15, 1, 0.55]]) { const o = [s * x, y, z]; glow(m, [o, V.add(o, [s * dx * l * 0.4, dy * l * 0.45, 0]), V.add(o, [s * dx * l * 0.5, dy * l, -0.08])], [0.05, 0.07, 0.002], [1, 0.55, 0.2], [1, 0.12, 0.06], 2.3); } m.bone = 1; for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + ((k - 4) / 4) * 1.3, o = [Math.cos(a) * 0.34, 1.9, Math.sin(a) * 0.28]; glow(m, [o, V.add(o, [Math.cos(a) * 0.12, 0.2, Math.sin(a) * 0.14]), V.add(o, [Math.cos(a) * 0.1, 0.46, Math.sin(a) * 0.3])], [0.06, 0.06, 0.002], [1, 0.5, 0.18], [0.95, 0.1, 0.05], 2); } } return { rig: r, mesh: m, form: F, face: [0, 2.05, 0.3] };
 }
 export const BEASTS = { quillow, vesper, brackjaw, skirl, tallowmane, harrow };

@@ -30,7 +30,7 @@ export class Brain {
     }
     if (!threat && foe.st !== 'atk') this.sawAtk = false;
     if (this.guardFor > 0) {
-      this.guardFor--; const heavy = foe.st === 'atk' && (foe.move === 'heavy' || foe.move === 'smash');
+      this.guardFor--; const heavy = foe.st === 'atk' && (foe.move === 'heavy' || foe.move === 'smash' || foe.move === 'lift');
       if (heavy && this.r() < k.guard * 0.08) { this.guardFor = 0; i.dash = -1; return; }
       if (threat || this.guardFor > 12) i.guard = !this.delay || (foe.st === 'atk' && foe.t > 2);
     }
@@ -70,7 +70,7 @@ export class Brain {
       case 'hop': if (once) i.jump = true; i.mx = 0.5; if (p.t < 4) i.quick = true; break;
       case 'gift': { const g = this.gift, gx = g.x - me.p.x, gz = g.z - me.p.z, n = Math.hypot(gx, gz) || 1;
         if (g.gone) { p.t = 0; break; } i.mx = (gx * me.dir.x + gz * me.dir.z) / n; i.mz = (gz * me.dir.x - gx * me.dir.z) / n; break; }
-      default: if (once) i[p.kind] = true;
+      default: if (once) { i[p.kind] = true; if (p.kind === 'heavy' && d < 1.5) i.mx = [0, 1, -1][Math.floor(this.r() * 3)]; }
     }
     p.done = true;
   }

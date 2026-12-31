@@ -5,6 +5,7 @@
 ## Changing it
 - `src/config.js` holds every balance number. `src/roster.js` holds the fighters' stats.
 - `src/sim` fight rules and computer opponent, `src/gfx` drawing, `src/audio` sound, `src/ui` pages and display.
+- Combos live in `COMBOS` in `src/config.js`; the Combos page and the practice coach read them from there.
 - `build-and-test` (`.bat` on Windows, `.sh` on Mac and Linux) tests, builds and opens the game. It needs Node.js, and esbuild (`npm install esbuild`) for the build step.
 - `npm run test:pages` replays the browser checks. It needs Playwright, and the two paths at the top of `test/shots.mjs` set for your computer.
 

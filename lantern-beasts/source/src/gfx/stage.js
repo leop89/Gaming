@@ -1,7 +1,7 @@
 // Puts everything on screen each frame: shadows, world, fighters, crowd, glows, particles, bloom.
 import { GL } from './gl.js'; import * as SH from './shaders.js'; import { M, V } from './math.js';
-import { buildArena, buildGifts, buildShapes, FLOOR } from './arena.js'; import { BEASTS } from './beasts.js'; import { Crowd } from './people.js';
-import { Particles } from './particles.js'; import { Camera } from './camera.js'; import { solve } from './rig.js'; import { animate, newView, PORTRAIT } from './anim.js'; import { ROSTER, byId } from '../roster.js';
+import { buildArena, buildGifts, buildShapes, FLOOR } from './arena.js'; import { buildProps } from './props.js'; import { BEASTS } from './beasts.js'; import { Crowd } from './people.js';
+import { Particles } from './particles.js'; import { Camera } from './camera.js'; import { solve } from './rig.js'; import { animate, newView, PORTRAIT } from './anim.js'; import { ROSTER, byId } from '../roster.js'; import { clamp } from '../util.js';
 export const QUALITY = { low: { shells: 0, scale: 0.7, msaa: 0, shadow: 1024, soft: 0, bloom: 0, crowd: 0.5, density: 0.5 }, medium: { shells: 7, scale: 0.9, msaa: 2, shadow: 1536, soft: 1, bloom: 0.8, crowd: 0.8, density: 0.8 }, high: { shells: 14, scale: 1, msaa: 4, shadow: 2048, soft: 1, bloom: 1, crowd: 1, density: 1 } };
 const SUN = V.norm([-0.62, 0.42, -0.66]), SUNC = [2.35, 1.42, 0.84], ID = M.ident();
 
@@ -11,7 +11,7 @@ export class Stage {
   *build() {
     const gl = this.gl; this.p = { lit: gl.program(SH.LIT_VS(false), SH.LIT_FS), beast: gl.program(SH.LIT_VS(true), SH.BEAST_FS), dep: gl.program(SH.DEPTH_VS(false), SH.DEPTH_FS), depS: gl.program(SH.DEPTH_VS(true), SH.DEPTH_FS), sky: gl.program(SH.QUAD_VS, SH.SKY_FS), glow: gl.program(SH.GLOW_VS, SH.GLOW_FS), part: gl.program(SH.PART_VS, SH.PART_FS), blur: gl.program(SH.QUAD_VS, SH.BLOOM_FS), post: gl.program(SH.QUAD_VS, SH.POST_FS) }; yield;
     const ar = buildArena(); this.arena = { props: gl.mesh(ar.props), ring: gl.mesh(ar.ring), land: gl.mesh(ar.land) }; yield;
-    const each = (o) => Object.fromEntries(Object.entries(o).map(([k, m]) => [k, gl.mesh(m)])); this.giftMesh = each(buildGifts()); this.shape = each(buildShapes()); yield;
+    const each = (o) => Object.fromEntries(Object.entries(o).map(([k, m]) => [k, gl.mesh(m)])); this.giftMesh = each(buildGifts()); this.propMesh = each(buildProps()); this.shape = each(buildShapes()); yield;
     for (const d of ROSTER) { const b = BEASTS[d.id](); this.beasts[d.id] = { rig: b.rig, face: b.face, tris: b.mesh.i.length / 3, mesh: gl.mesh(b.mesh), form: b.form ? gl.mesh(b.form) : null }; yield; }
     this.crowd = new Crowd(); for (const m of this.crowd.models) m.gpu = gl.mesh(m.mesh); this.parts = new Particles(gl); yield;
   }
@@ -22,7 +22,11 @@ export class Stage {
     const rw = Math.max(2, Math.round(w * k)), rh = Math.max(2, Math.round(h * k)); this.rt = g.target(rw, rh, this.q.msaa, true); if (this.q.bloom) { const s = (n) => [Math.max(2, rw >> n), Math.max(2, rh >> n)]; this.b1 = g.target(...s(2)); this.b1t = g.target(...s(2)); this.b2 = g.target(...s(4)); this.b2t = g.target(...s(4)); }
   }
   actor(id) { return { id, def: byId(id), view: newView(), bones: new Float32Array(18 * 16), yaw: 0, flash: 0, glow: 0, hide: 0 }; }
-  poseActor(a, f, p, dt) { a.m = M.trs([p.x, p.y, p.z], Math.atan2(f.dir.x, f.dir.z)); solve(this.beasts[a.id].rig, animate(a.view, f, this.time, dt), a.bones); a.p = p; }
+  poseActor(a, f, p, dt) {
+    // Bodies stretch when they fly, squash when they land or take a blow, then spring back
+    const q = a.sq || (a.sq = { v: 0, x: 0, y: 0 }); if (f.grounded && !a.wasG) q.v -= Math.min(5, (a.fall || 0) * 0.42); a.wasG = f.grounded; a.fall = Math.max(0, -f.v.y); if (f.st !== a.wasSt && ['stun', 'air'].includes(f.st)) q.v += f.st === 'air' ? 2.6 : -1.7; if (f.st !== a.wasSt && f.st === 'dash') q.v -= 1.4; a.wasSt = f.st;
+    const h = Math.min(dt, 0.033); q.v += (-q.x * 210 - q.v * 15) * h; q.x += q.v * h; const air = f.grounded ? 0 : clamp(Math.abs(f.v.y) * 0.007, 0, 0.09), y = clamp(1 + q.x + air, 0.8, 1.2), xz = 1 / Math.sqrt(y), w = a.warp, s = w ? w.s : [1, 1, 1];
+    if (w) p = { x: p.x, y: p.y + w.dy, z: p.z }; const jit = a.jolt > 0 ? Math.sin(this.jt = (this.jt || 0) + 2.4) * 0.045 * a.jolt : 0; a.m = M.trs([p.x + this.cam.right[0] * jit, p.y, p.z + this.cam.right[2] * jit], Math.atan2(f.dir.x, f.dir.z), [xz * s[0], y * s[1], xz * s[2]]); solve(this.beasts[a.id].rig, animate(a.view, f, this.time, dt), a.bones); a.p = p; }
 
   shadowPass(actors, gifts) {
     const g = this.gl.g, focus = [0, 0, 0]; let R = 12.5; const lv = M.look(V.add(focus, V.mul(SUN, 40)), focus); this.svp = M.mul(M.ortho(R, 5, 80), lv);
@@ -39,12 +43,13 @@ export class Stage {
     const g = this.gl.g, c = this.cam; this.gl.calls = 0; this.resize(); this.shadowPass(actors, gifts); const rt = this.rt; g.bindFramebuffer(g.FRAMEBUFFER, rt.ms || rt.fb); g.viewport(0, 0, rt.w, rt.h); g.clearColor(0, 0, 0, 1); g.disable(g.BLEND); g.depthMask(true); g.clear(g.DEPTH_BUFFER_BIT | g.COLOR_BUFFER_BIT);
     let p = this.common(this.p.beast); g.uniform1i(p.u.uMode, 2);
     for (const a of actors) if (!a.hide) { g.uniformMatrix4fv(p.u.uM, false, a.m); g.uniformMatrix4fv(p.u.uB, false, a.bones); g.uniform1f(p.u.uFlash, a.flash); g.uniform1f(p.u.uKind, a.glow); g.uniform3fv(p.u.uGlow, a.def.color); g.uniform3fv(p.u.uTint, a.tint || [1, 1, 1]); this.skinned(p, a); }
-    if (!o.noCrowd) { g.uniform1f(p.u.uToon, this.toon ? 1 : 0); g.uniform1f(p.u.uFlash, 0); g.uniform1f(p.u.uKind, 0); g.uniform3f(p.u.uTint, 1, 1, 1); const n = this.q.crowd; this.crowd.list.forEach((q, i) => { if ((i * 0.618) % 1 >= n) return; const dx = q.x - c.e[0], dz = q.z - c.e[2]; if (dx * c.fwd[0] + dz * c.fwd[2] < -1) return; g.uniformMatrix4fv(p.u.uM, false, M.trs([q.x, q.y + q.hop, q.z], q.yaw)); g.uniformMatrix4fv(p.u.uB, false, q.bones); this.gl.draw(this.crowd.models[q.model].gpu); }); }
+    if (p.u.uGhost) g.uniform1f(p.u.uGhost, 0); if (!o.noCrowd) { g.uniform1f(p.u.uToon, this.toon ? 1 : 0); g.uniform1f(p.u.uFlash, 0); g.uniform1f(p.u.uKind, 0); g.uniform3f(p.u.uTint, 1, 1, 1); const n = this.q.crowd; this.crowd.list.forEach((q, i) => { if ((i * 0.618) % 1 >= n) return; const dx = q.x - c.e[0], dz = q.z - c.e[2]; if (dx * c.fwd[0] + dz * c.fwd[2] < -1) return; g.uniformMatrix4fv(p.u.uM, false, M.trs([q.x, q.y + q.hop, q.z], q.yaw)); g.uniformMatrix4fv(p.u.uB, false, q.bones); this.gl.draw(this.crowd.models[q.model].gpu); }); }
     p = this.common(this.p.lit); g.uniformMatrix4fv(p.u.uM, false, ID); g.uniform1i(p.u.uMode, 0); this.gl.draw(this.arena.props); g.uniform1i(p.u.uMode, 1); this.gl.draw(this.arena.ring); g.uniform1i(p.u.uMode, 3); this.gl.draw(this.arena.land); g.uniform1i(p.u.uMode, 4); for (const x of gifts) { g.uniformMatrix4fv(p.u.uM, false, x.m); this.gl.draw(x.mesh); }
     this.sky(); this.translucent(); this.gl.resolve(rt); this.post();
   }
   // Fur or flat colour, then the ink line, then the transformation if it is lit
   skinned(p, a) {
+    this.gl.g.uniform1f(p.u.uCracks, this.brutal ? a.cracks || 0 : 0);
     const g = this.gl.g, b = this.beasts[a.id], draw = () => this.gl.draw(b.mesh); g.uniform1f(p.u.uToon, this.toon ? 1 : 0);
     if (this.toon) {
       draw(); g.uniform1f(p.u.uInk, 0.0085 * (a.def.height / 1.8)); draw(); if (a.form > 0.02 && b.form) this.gl.draw(b.form); g.uniform1f(p.u.uInk, 0);
@@ -52,11 +57,18 @@ export class Stage {
       const n = this.auto < 0.8 ? this.q.shells >> 1 : this.q.shells; g.uniform1f(p.u.uFur, { brackjaw: 0, skirl: 0.012, vesper: 0.017, harrow: 0.034 }[a.id] ?? 0.022);
       for (let k = 0; k <= n; k++) { g.uniform1f(p.u.uShell, k / Math.max(1, n)); draw(); if (a.id === 'brackjaw') break; } g.uniform1f(p.u.uShell, 0);
     }
-    if (a.form > 0.02 && b.form) this.gl.draw(b.form); g.uniform1f(p.u.uToon, 0);
+    if (a.form > 0.02 && b.form) this.gl.draw(b.form); g.uniform1f(p.u.uToon, 0); g.uniform1f(p.u.uCracks, 0);
+  }
+  // After-images: a few faded copies of where a fast fighter just was
+  snap(a) { const L = a.ghosts || (a.ghosts = []); L.push({ m: a.m, bones: a.bones.slice(), t: 0 }); if (L.length > 5) L.shift(); }
+  ghosts(actors, dt) {
+    const g = this.gl.g; let p = null; for (const a of actors) { if (!a.ghosts?.length || a.hide) continue; if (!p) { p = this.common(this.p.beast); g.uniform1i(p.u.uMode, 2); g.uniform1f(p.u.uToon, 0); }
+      for (const q of a.ghosts) { q.t += dt; const k = 1 - q.t / 0.2; if (k <= 0) continue; g.uniform1f(p.u.uGhost, k * k * 0.42); g.uniform3fv(p.u.uGlow, a.def.color); g.uniformMatrix4fv(p.u.uM, false, q.m); g.uniformMatrix4fv(p.u.uB, false, q.bones); this.gl.draw(this.beasts[a.id].mesh); } a.ghosts = a.ghosts.filter((q) => q.t < 0.2); } if (p) g.uniform1f(p.u.uGhost, 0);
   }
   sky() { const g = this.gl.g, p = this.p.sky, c = this.cam; g.useProgram(p.p); g.depthFunc(g.LEQUAL); g.uniform3fv(p.u.uR, c.right); g.uniform3fv(p.u.uU, c.up); g.uniform3fv(p.u.uF, c.fwd); g.uniform3fv(p.u.uSun, SUN); g.uniform2f(p.u.uT, 1 / c.proj[0], 1 / c.proj[5]); g.uniform1f(p.u.uTime, this.time); g.uniform1f(p.u.uDim, this.dim); this.gl.full(); }
   translucent() {
     const g = this.gl.g, c = this.cam; g.enable(g.BLEND); g.depthMask(false); let p = this.p.part; g.useProgram(p.p); g.uniformMatrix4fv(p.u.uVP, false, c.vp); g.uniform3fv(p.u.uR, c.right); g.uniform3fv(p.u.uU, c.up); g.uniform3fv(p.u.uEye, c.e); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); this.parts.draw(p, this.sprites, false);
+    g.blendFunc(g.ONE, g.ONE); this.ghosts(this.actors || [], this.dt || 0.016);
     p = this.p.glow; g.useProgram(p.p); g.uniformMatrix4fv(p.u.uVP, false, c.vp); g.uniform3fv(p.u.uEye, c.e); g.uniform1f(p.u.uTime, this.time); g.blendFunc(g.ONE, g.ONE); g.enable(g.CULL_FACE);
     for (const x of this.glows) { g.cullFace(x.kind === 4 ? g.FRONT : g.BACK); if (x.kind === 4) g.disable(g.CULL_FACE); else g.enable(g.CULL_FACE); g.uniform1i(p.u.uKindOf, x.kind); g.uniform3fv(p.u.uC, x.c); g.uniform1f(p.u.uA, x.a); g.uniform3fv(p.u.uHit, x.hit || [0, 0, 0]); g.uniformMatrix4fv(p.u.uM, false, x.m); this.gl.draw(this.shape[x.shape]); } g.disable(g.CULL_FACE);
     p = this.p.part; g.useProgram(p.p); g.blendFunc(g.ONE, g.ONE); this.parts.draw(p, this.sprites, true); g.disable(g.BLEND); g.depthMask(true);
@@ -64,7 +76,7 @@ export class Stage {
   pass(p, src, dst, px, cut) { const g = this.gl.g; g.bindFramebuffer(g.FRAMEBUFFER, dst.fb); g.viewport(0, 0, dst.w, dst.h); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, src.tex); g.uniform1i(p.u.uTex, 0); g.uniform2f(p.u.uPx, px[0], px[1]); g.uniform1f(p.u.uCut, cut); this.gl.full(); }
   post() {
     const g = this.gl.g; g.disable(g.DEPTH_TEST); const b = this.q.bloom; if (b) { const p = this.p.blur; g.useProgram(p.p); this.pass(p, this.rt, this.b1t, [1.5 / this.b1.w, 0], 1.05); this.pass(p, this.b1t, this.b1, [0, 1.2 / this.b1.h], 0); this.pass(p, this.b1, this.b2t, [1.3 / this.b2.w, 0], 0); this.pass(p, this.b2t, this.b2, [0, 1.3 / this.b2.h], 0); }
-    const p = this.p.post; g.useProgram(p.p); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.canvas.width, this.canvas.height); [[this.rt, 'uTex'], [this.b1 || this.rt, 'uB1'], [this.b2 || this.rt, 'uB2']].forEach(([t, n], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t.tex); g.uniform1i(p.u[n], i); }); g.uniform1f(p.u.uBloom, b * 0.55); g.uniform1f(p.u.uHurt, this.hurt); g.uniform1f(p.u.uTime, this.time % 10); g.uniform1f(p.u.uLines, this.toon ? this.lines || 0 : 0); g.uniform1f(p.u.uPunch, this.toon ? this.punch || 0 : 0); g.uniform2fv(p.u.uFocus, this.focus || [0.5, 0.5]); this.gl.full(); g.enable(g.DEPTH_TEST);
+    const p = this.p.post; g.useProgram(p.p); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.canvas.width, this.canvas.height); [[this.rt, 'uTex'], [this.b1 || this.rt, 'uB1'], [this.b2 || this.rt, 'uB2']].forEach(([t, n], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t.tex); g.uniform1i(p.u[n], i); }); g.uniform1f(p.u.uBloom, b * 0.55); g.uniform1f(p.u.uHurt, this.hurt); g.uniform1f(p.u.uTime, this.time % 10); g.uniform1f(p.u.uLines, this.toon ? this.lines || 0 : 0); g.uniform1f(p.u.uPunch, this.toon ? this.punch || 0 : 0); g.uniform1f(p.u.uBreak, this.brutal ? this.broken || 0 : 0); g.uniform2fv(p.u.uFocus, this.focus || [0.5, 0.5]); this.gl.full(); g.enable(g.DEPTH_TEST);
   }
   // Head-and-shoulders picture of every fighter for the menus and health bars
   portrait(id) {

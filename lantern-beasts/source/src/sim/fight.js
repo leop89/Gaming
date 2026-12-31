@@ -1,6 +1,7 @@
 // One fight between two fighters: hits, blasts, beams, clashes, gifts, clock and result.
 import { FPS, ARENA, FIGHT, MOVES, BEAM, TIMES, GIFTS, GIFT_RULES, SCORE, COMBOS } from '../config.js';
 import { Fighter, emptyInput } from './fighter.js';
+import { DAZE, FINISH, Sequence } from './finish.js';
 import { rng, clamp } from '../util.js';
 const DT = 1 / FPS;
 
@@ -21,6 +22,7 @@ export class Fight {
     this.frame++; this.phaseT++;
     const live = this.phase === 'fight';
     this.f.forEach((f, i) => f.readInput(live ? inputs[i] : emptyInput(), this.freeze > 0));
+    if (this.phase === 'finish') this.stepDaze(inputs);
     if (this.freeze > 0) { this.freeze--; return; }
     for (const f of this.f) f.prev = { ...f.p };
     for (const s of this.shots) s.prev = { ...s.p };
@@ -33,6 +35,7 @@ export class Fight {
     this.separate();
     if (this.clash) this.stepClash(inputs); else this.stepBeams();
     this.stepShots(); this.stepGifts(live);
+    if (this.phase === 'finisher') this.stepFinisher(); else if (this.fin?.done && this.fin.t < FINISH[this.fin.id].len + 40) this.fin.t++;
     if (this.phase === 'ending' && this.phaseT > 170) { this.phase = 'done'; this.emit('done'); }
   }
 
@@ -86,9 +89,10 @@ export class Fight {
     const scale = Math.max(FIGHT.comboFloor, FIGHT.comboScale ** (a.combo - 1));
     const dealt = this.damage(a, b, m.dmg * scale); a.comboDmg += dealt;
     a.addGlow(FIGHT.glowPerHit); if (!(b.kindled > 0)) b.addGlow(FIGHT.glowPerHurt);
-    b.beam = null; b.hurtSide = a.combo % 2 ? 1 : -1;
-    const said = (a.move !== 'flurry' || a.beats > 7) && COMBOS.find((c) => c.path === a.trail.join(' ')); if (said && a.combo > 2 && a.said !== a.trail.length + said.name) { a.said = a.trail.length + said.name; this.emit('named', { who: a.index, name: said.name }); }
-    const launch = m.launch || (a.combo >= FIGHT.comboLimit || (!b.grounded && m.kind !== 'beam') ? [6, 4] : null);
+    b.beam = null; b.hitN = (b.hitN || 0) + 1; b.hurtSide = a.combo % 2 ? 1 : -1;
+    const said = (a.move !== 'flurry' || a.beats > 7) && COMBOS.find((c) => c.path === a.trail.join(' ')); if (said && a.combo > 1 && a.said !== a.trail.length + said.name) { a.said = a.trail.length + said.name; this.emit('named', { who: a.index, name: said.name }); }
+    const lift = !b.grounded && m.juggle;
+    const launch = lift || m.launch || (a.combo >= FIGHT.comboLimit || (!b.grounded && m.kind !== 'beam') ? [6, 4] : null);
     if (launch && b.hp > 0) {
       b.set('air'); b.v = { x: dir.x * launch[0], y: launch[1], z: dir.z * launch[0] }; b.grounded = false;
     } else if (b.hp > 0) { b.set('stun'); b.stun = m.stun || 18; b.v.x = dir.x * (m.push || 1); b.v.z = dir.z * (m.push || 1); }
@@ -108,17 +112,47 @@ export class Fight {
     b.set('blink'); a.set('stun'); a.stun = 30; a.v.x *= 0.2; a.v.z *= 0.2; b.face(a); this.freeze = 6;
     this.emit('blink', { who: b.index, from, to: { ...b.p }, answer: true });
   }
+  /* ---- finishers ---- */
+  daze(a, b) {
+    this.phase = 'finish'; this.phaseT = 0; this.freeze = 18; this.seq = new Sequence(); this.fin = { who: a.index, t: 0, id: a.def.id }; this.shots = []; this.clash = null;
+    for (const f of this.f) { f.beam = null; f.queued = null; f.endCombo(); f.kindled = 0; }
+    b.set('dazed'); b.v = { x: 0, y: 0, z: 0 }; this.emit('dazed', { who: b.index, by: a.index });
+  }
+  stepDaze(inputs) {
+    const a = this.f[this.fin.who], b = this.other(a), d = FINISH[a.def.id];
+    if (this.phaseT > 12 && this.seq.read(inputs[a.index], d.keys, a.easy)) return this.startFinisher(a, b, d);
+    if (this.seq.hold >= DAZE.mercyHold) { this.emit('mercy', { who: a.index }); a.calm = b.calm = true; b.set('held'); b.p.y = 0; this.fin = null; this.phase = 'fight'; return this.settle(a, 'mercy'); }
+    if (this.phaseT > DAZE.frames) { this.fin = null; this.phase = 'fight'; b.set('ko'); b.v = { x: b.dir.x * -2, y: 2.5, z: b.dir.z * -2 }; b.grounded = false; this.settle(a, 'ko'); }
+  }
+  startFinisher(a, b, d) {
+    this.phase = 'finisher'; this.phaseT = 0; const r = Math.hypot(b.p.x, b.p.z); if (r > 5.5) { b.p.x *= 5.5 / r; b.p.z *= 5.5 / r; }
+    const from = { ...a.p }, ux = -b.dir.x, uz = -b.dir.z, gap = d.gap + a.def.radius * 0.5 + b.def.radius * 0.5; a.p = { x: b.p.x - ux * gap, y: 0, z: b.p.z - uz * gap }; b.p.y = 0;
+    for (const f of this.f) { f.v = { x: 0, y: 0, z: 0 }; f.grounded = true; f.prev = { ...f.p }; } a.face(b); b.face(a); a.set('finisher'); b.set('held'); this.fin = { who: a.index, t: 0, id: a.def.id, dir: { ...a.dir }, gap, done: false }; this.gifts = [];
+    this.emit('blink', { who: a.index, from, to: { ...a.p } }); this.emit('finisher', { who: a.index, name: d.name });
+  }
+  stepFinisher() {
+    const n = this.fin, d = FINISH[n.id], a = this.f[n.who], b = this.other(a), t = ++n.t; a.finT = t; for (const [at, cue] of d.cues) if (at === t) this.emit('cue', { who: a.index, cue, name: d.name, line: d.line });
+    if (d.hop) { const k = clamp((t - d.hop[0]) / (d.hop[1] - d.hop[0]), 0, 1); a.p.y = Math.sin(k * Math.PI) * d.hop[2]; a.grounded = a.p.y < 0.02; }
+    if (d.circle) { const k = clamp((t - d.circle[0]) / (d.circle[1] - d.circle[0]), 0, 1), w = Math.PI * 2 * d.circle[2] * k, c = Math.cos(w), s = Math.sin(w), x = n.dir.x * c - n.dir.z * s, z = n.dir.x * s + n.dir.z * c; a.p.x = b.p.x - x * n.gap; a.p.z = b.p.z - z * n.gap; a.p.y = Math.sin(k * Math.PI) * 0.7; a.dir = k > 0 && k < 1 ? { x: z, z: -x } : { ...n.dir }; if (k > 0 && k < 1) a.dir = { x: z * -1, z: x }; }
+    if (t < d.len) return; n.done = true; if (this.opts.endless) { this.phase = 'fight'; this.fin = null; b.hp = b.def.hp; a.p.y = 0; for (const f of this.f) { f.grounded = true; f.set('free'); } this.emit('finReset'); return; }
+    this.phase = 'fight'; this.settle(a, 'finisher');
+  }
+  // Ends the fight without disturbing whatever is left of the loser
+  settle(a, how) {
+    const b = this.other(a), st = b.st; this.finish(a.index, how); a.p.y = 0; a.grounded = true; a.set('win'); b.set(st === 'ko' ? 'ko' : 'held');
+  }
   knockout(a, b, dir) {
+    if (this.opts.finishers?.[a.index]) return this.daze(a, b);
     b.set('ko'); b.v = { x: dir.x * 9, y: 6.5, z: dir.z * 9 }; b.grounded = false; this.freeze = 16;
     this.finish(a.index, 'ko');
   }
   finish(winner, how) {
     if (this.phase !== 'fight') return;
-    this.phase = 'ending'; this.phaseT = 0; this.slow = how === 'ko' ? 50 : 0;
+    this.phase = 'ending'; this.phaseT = 0; this.slow = how === 'ko' && !this.seq ? 50 : 0;
     this.f.forEach((f) => { f.endCombo(); f.beam = null; f.queued = null; });
     for (const f of this.f) if (f.hp > 0) f.set(f.index === winner ? 'win' : f.st === 'air' ? 'air' : 'free');
     this.result = { winner, how, time: this.opts.timeLimit - this.time };
-    this.emit(how === 'ko' ? 'ko' : 'timeUp', { winner });
+    this.emit(how === 'time' ? 'timeUp' : how === 'ko' ? 'ko' : 'closed', { winner });
   }
   shockwave(a, b) {
     const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz) || 1;
@@ -135,7 +169,8 @@ export class Fight {
       const dx = a.dir.x * c - a.dir.z * s, dz = a.dir.x * s + a.dir.z * c;
       const p = { x: a.p.x + a.dir.x * (a.def.radius + 0.5), y: a.p.y + a.def.height * 0.62, z: a.p.z + a.dir.z * (a.def.radius + 0.5) };
       const d = Math.hypot(b.p.x - p.x, b.p.z - p.z) || 1, vy = ((b.center - p.y) / d) * k.speed;
-      this.shots.push({ id: ++this.id, by: a.index, p, prev: { ...p }, v: { x: dx * k.speed, y: clamp(vy, up ? -20 : -9, up ? 20 : 9), z: dz * k.speed }, life: 110, k });
+      const flat = Math.max(0.4, d - b.def.radius), n = Math.hypot(flat, b.center - p.y), fl = up ? flat / n : 1, rise = up ? ((b.center - p.y) / n) * k.speed : clamp(vy, -9, 9);
+      this.shots.push({ id: ++this.id, by: a.index, p, prev: { ...p }, v: { x: dx * k.speed * fl, y: rise, z: dz * k.speed * fl }, life: 110, k });
     }
     this.emit('shoot', { who: a.index });
   }
@@ -233,7 +268,7 @@ export class Fight {
 export function scoreFight(fight, me, mult) {
   const f = fight.f[me], won = fight.result?.winner === me, hp = f.hp / f.def.hp;
   const parts = { win: won ? SCORE.win : 0, health: won ? Math.round(hp * 1000 * SCORE.health) : 0, time: won ? Math.round(fight.time * SCORE.second) : 0,
-    combo: f.stats.bestCombo * SCORE.combo, blink: f.stats.blinks * SCORE.blink, perfect: won && hp >= 0.999 ? SCORE.perfect : 0 };
+    combo: f.stats.bestCombo * SCORE.combo, blink: f.stats.blinks * SCORE.blink, perfect: won && hp >= 0.999 ? SCORE.perfect : 0, finish: won ? SCORE[fight.result.how] || 0 : 0 };
   const total = Math.round(Object.values(parts).reduce((a, b) => a + b, 0) * mult);
   return { parts, total, won, hp, rank: !won ? 'D' : hp > 0.8 ? 'S' : hp > 0.55 ? 'A' : hp > 0.3 ? 'B' : 'C' };
 }

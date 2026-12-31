@@ -25,9 +25,10 @@ export const MOVES = {
   sweep: { startup: 9,  active: 4, recover: 18, reach: 1.5,  dmg: 28, stun: 40, push: 1.0, stop: 6, step: 5, next: 'q1' },
   lift:  { startup: 12, active: 4, recover: 22, reach: 1.45, dmg: 50, launch: [2.6, 10.5], stop: 10, step: 6, breaks: true },
   rush:  { startup: 6,  active: 5, recover: 13, reach: 1.45, dmg: 26, stun: 28, push: 2.4, stop: 6, step: 9, next: 'q2' },
-  a1:    { startup: 5,  active: 5, recover: 12, reach: 1.45, dmg: 22, stun: 28, push: 1.0, stop: 4, step: 4, next: 'a2', air: true },
-  a2:    { startup: 5,  active: 4, recover: 14, reach: 1.45, dmg: 24, stun: 32, push: 1.0, stop: 5, step: 4, air: true },
-  spike: { startup: 9,  active: 5, recover: 18, reach: 1.7,  dmg: 60, launch: [6, 5], stop: 13, step: 4, breaks: true, air: true },
+  a1:    { startup: 5,  active: 5, recover: 12, reach: 1.45, dmg: 22, stun: 28, push: 1.0, stop: 4, step: 4, next: 'a2', air: true, juggle: [0.5, 5.4] },
+  a2:    { startup: 5,  active: 4, recover: 14, reach: 1.45, dmg: 24, stun: 32, push: 1.0, stop: 5, step: 4, next: 'a3', air: true, juggle: [0.5, 5.6] },
+  a3:    { startup: 6,  active: 4, recover: 15, reach: 1.55, dmg: 30, stun: 34, push: 1.0, stop: 6, step: 4, air: true, juggle: [0.6, 6] },
+  spike: { startup: 9,  active: 5, recover: 18, reach: 1.7,  dmg: 60, launch: [6, 5], juggle: [5, -15], stop: 14, step: 4, breaks: true, air: true },
   flurry:{ startup: 8,  active: 40, recover: 20, reach: 1.7, dmg: 11, stun: 26, push: 0.5, stop: 1, step: 6, multi: [9, 14, 19, 24, 29, 34, 39, 47], last: { dmg: 58, launch: [13, 7.5], stop: 14 } },
   chase1:{ startup: 9,  active: 4, recover: 14, reach: 2.2,  dmg: 46, launch: [11, 8],  stop: 10, step: 0 },
   chase2:{ startup: 9,  active: 4, recover: 20, reach: 2.2,  dmg: 60, launch: [5, -16], stop: 13, step: 0 },
@@ -47,7 +48,13 @@ export const COMBOS = [
   { name: 'Falling Star', keys: ['jump', 'quick', 'quick', 'heavy'], path: 'a1 a2 spike', text: 'From a jump, close in' },
   { name: 'Sparkburst', keys: ['quick', 'quick', 'blast', 'blast'], path: 'q1 q2 blast', text: 'Strikes straight into blasts', glow: 8 },
   { name: 'Stargazer', keys: ['quick', 'quick', 'heavy', 'blast'], path: 'q1 q2 smash blast', text: 'Shoot them out of the air', glow: 4 },
+  { name: 'Firefly', keys: ['quick', 'quick', 'quick', 'quick', 'blast'], path: 'q1 q2 q3 q4 blast', text: 'Full chain, then shoot', glow: 4 },
+  { name: 'Fireworks', keys: ['toward+heavy', 'blast'], path: 'lift blast', text: 'Up they go, and bang', glow: 4 },
+  { name: 'Skylark', keys: ['toward+heavy', 'quick', 'quick', 'quick', 'heavy'], path: 'lift a1 a2 a3 spike', text: 'Follow them up and fight in the sky' },
+  { name: 'Riptide', keys: ['away+heavy', 'toward+heavy', 'quick', 'quick', 'heavy'], path: 'sweep lift a1 a2 spike', text: 'Sweep, lift, sky, ground' },
+  { name: 'Comet Tail', keys: ['dash', 'quick', 'toward+heavy', 'quick', 'quick', 'quick', 'heavy'], path: 'rush lift a1 a2 a3 spike', text: 'Dash in and never land' },
   { name: 'Festival Finish', keys: ['quick', 'quick', 'quick', 'beam'], path: 'q1 q2 q3 beam', text: 'Ends in your beam', glow: 40 },
+  { name: 'Grand Finale', keys: ['quick', 'quick', 'quick', 'heavy', 'beam'], path: 'q1 q2 q3 flurry beam', text: 'Signature rush straight into the beam', glow: 50 },
 ];
 export const BEAM = { charge: 46, fire: 78, ticks: 9, dmg: 215, recover: 26, speed: 34, width: 0.75, blowback: [11, 6] };
 export const TIMES = { guardBreak: 46, down: 34, rise: 22, blink: 16, dash: 15, kindle: 62, blast: 9, blastRecover: 15, dashSpeed: 2.7 };
@@ -70,9 +77,9 @@ export const GIFTS = {
 };
 export const GIFT_RULES = { first: 14, every: [17, 26], life: 13, radius: 6.5, clear: 2.4, pickup: 1.25, flight: 1.3, boostPower: 1.3 };
 
-export const SCORE = { win: 1000, health: 1.5, second: 12, combo: 40, perfect: 1000, blink: 60 };
+export const SCORE = { win: 1000, health: 1.5, second: 12, combo: 40, perfect: 1000, blink: 60, finisher: 600, mercy: 600 };
 
 export const DEFAULTS = {
   difficulty: 'easy', quality: 'high', fps: '60', fov: 46, camSpeed: 5, invert: false,
-  volume: 80, music: 60, shake: true, gifts: true, easy: true, look: 'anime', showFps: false,
+  volume: 80, music: 60, shake: true, gifts: true, easy: true, look: 'anime', finishers: true, brutal: true, showFps: false,
 };

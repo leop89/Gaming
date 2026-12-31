@@ -1,5 +1,5 @@
 // Decides the pose of a fighter from what it is doing. Every pose is original, keyed by hand.
-import { MOVES, BEAM, TIMES } from '../config.js';
+import { MOVES, BEAM, TIMES } from '../config.js'; import { FINISH } from '../sim/finish.js';
 import { pose, blend, mixPose, PLEN, POSE } from './rig.js';
 import { smooth, clamp } from '../util.js';
 const G = { hL: [0.05, 0.05, 0.62], hR: [0.0, -0.08, 0.42], fL: [0.12, 0, 0.26, 0], fR: [0.16, 0, -0.3, 0], hip: [0, -0.1, 0], ch: [0.12, -0.42, 0], hipR: [0, -0.15, 0], hd: [-0.05, 0.5, 0] };
@@ -24,7 +24,7 @@ const STYLE = {
   brackjaw: { q1: 'jab', q2: 'cross', q3: 'butt', q4: 'upper', heavy: 'sweep', smash: 'butt' }, skirl: { q1: 'kick', q2: 'high', q3: 'kick', q4: 'spin', heavy: 'high', smash: 'sweep' },
   tallowmane: { q1: 'jab', q2: 'cross', q3: 'upper', q4: 'butt', heavy: 'butt', smash: 'kick' }, harrow: { q1: 'jab', q2: 'hook', q3: 'cross', q4: 'butt', heavy: 'sweep', smash: 'upper' },
 };
-for (const k in STYLE) Object.assign(STYLE[k], { rush: 'cross', lift: 'upper', sweep: 'trip', a1: 'jab', a2: 'kick', spike: 'spike' });
+for (const k in STYLE) Object.assign(STYLE[k], { rush: 'cross', lift: 'upper', sweep: 'trip', a1: 'jab', a2: 'kick', a3: 'spin', spike: 'spike' });
 STYLE.brackjaw.rush = 'butt'; STYLE.harrow.rush = 'butt'; STYLE.skirl.a2 = 'high'; STYLE.vesper.rush = 'wing'; STYLE.tallowmane.a2 = 'butt';
 // The signature rush: which blows it is built from, and what it ends on
 const RUSH = { quillow: ['jab', 'cross', 'kick', 'cross', 'jab', 'kick', 'cross', 'spin'], vesper: ['high', 'wing', 'jab', 'cross', 'high', 'jab', 'cross', 'wing'], brackjaw: ['cross', 'hook', 'cross', 'hook', 'butt', 'hook', 'cross', 'sweep'], skirl: ['kick', 'high', 'kick', 'high', 'kick', 'high', 'kick', 'spin'], tallowmane: ['jab', 'upper', 'jab', 'cross', 'butt', 'jab', 'cross', 'upper'], harrow: ['butt', 'hook', 'cross', 'butt', 'hook', 'cross', 'hook', 'sweep'] };
@@ -52,13 +52,46 @@ const A = {
   cheer: P({ hL: [0.25, 0.95, 0.1], hR: [0.3, -0.6, 0.2], ch: [-0.15, 0.1, 0], hipR: [0, 0, 0], hip: [0, 0, 0], hd: [-0.25, 0, 0], fL: [0.12, 0, 0.05, 0], fR: [0.12, 0, -0.05, 0], jaw: 0.4 }),
   slump: P({ hip: [0, -0.18, 0], ch: [0.5, 0, 0], hd: [0.4, 0, 0], hL: [0.15, -0.85, 0.35], hR: [0.15, -0.85, 0.35], hipR: [0, 0, 0] }),
 };
+// Everyone stands their own way
+const STAND = {
+  quillow: S,
+  vesper: P({ hL: [0.55, 0.12, 0.45], hR: [0.35, -0.5, 0.35], fL: [0.02, 0.06, 0.12, 0.5], fR: [0.12, 0, -0.2, 0], hip: [0, 0.0, 0], ch: [-0.04, -0.3, 0.06], hd: [0.05, 0.35, -0.08] }),
+  brackjaw: P({ hL: [0.3, -0.25, 0.55], hR: [0.35, -0.3, 0.5], fL: [0.3, 0, 0.18, 0], fR: [0.3, 0, -0.2, 0], hip: [0, -0.16, 0], ch: [0.24, -0.15, 0], hipR: [0, 0, 0], hd: [-0.18, 0.15, 0] }),
+  skirl: P({ hL: [0.75, 0.3, 0.2], hR: [0.8, -0.15, -0.2], fL: [0.02, 0.36, 0.22, 0.3], fR: [0.0, 0, -0.06, 0], hip: [0, 0.03, 0], ch: [0.05, -0.55, 0], hd: [0, 0.6, 0] }),
+  tallowmane: P({ hL: [-0.05, -0.1, 0.7], hR: [0.15, -0.6, 0.0], fL: [0.1, 0, 0.32, 0], fR: [0.12, 0, -0.32, 0], hip: [0, -0.12, 0], ch: [0.05, -0.65, 0], hd: [0.08, 0.7, 0] }),
+  harrow: P({ hL: [0.55, -0.55, 0.3], hR: [0.5, -0.45, 0.35], fL: [0.26, 0, 0.16, 0], fR: [0.28, 0, -0.2, 0], hip: [0, -0.05, 0], ch: [0.2, -0.1, 0], hipR: [0, 0, 0], hd: [-0.1, 0.1, 0] }),
+};
+// Poses for being dazed, for finishers, and for winning
+const X = {
+  dazed: P({ hL: [0.12, -0.92, 0.1], hR: [0.15, -0.9, 0.05], ch: [0.35, 0, 0], hd: [0.4, 0, 0], hip: [0, -0.14, -0.02], hipR: [0, 0, 0], fL: [0.16, 0, 0.1, 0], fR: [0.16, 0, -0.1, 0], jaw: 0.35, ex: [-0.4, 0] }),
+  held: P({ hL: [0.5, 0.35, 0.3], hR: [0.5, 0.35, 0.3], ch: [-0.15, 0, 0], hd: [-0.35, 0, 0], hipR: [0, 0, 0], hip: [0, 0, 0], fL: [0.12, 0, 0, 0], fR: [0.12, 0, 0, 0], jaw: 0.55 }),
+  spread: P({ hL: [0.95, 0.25, 0.05], hR: [0.95, 0.25, 0.05], ch: [-0.3, 0, 0], hipR: [0, 0, 0], hd: [-0.15, 0, 0], fL: [0.12, 0.16, 0.12, 0.4], fR: [0.12, 0.3, -0.2, 0.7], ex: [0.5, 0.35] }),
+  stampUp: P({ fL: [0.05, 0.62, 0.35, 0.1], hipR: [-0.15, 0, 0], ch: [-0.1, 0.2, 0], hL: [0.5, 0.2, 0.2], hR: [0.5, -0.1, -0.2], fR: [0.02, 0, 0, 0], hip: [0, 0.02, -0.05] }),
+  stampDown: P({ fL: [0.16, 0, 0.42, 0], hip: [0, -0.32, 0.12], ch: [0.35, 0, 0], hL: [0.35, -0.8, 0.35], hR: [0.4, -0.75, -0.2], fR: [0.16, 0, -0.35, 0.2] }),
+  proud: P({ hL: [-0.32, -0.12, 0.42], hR: [-0.32, -0.02, 0.38], ch: [-0.12, 0, 0], hipR: [0, 0, 0], hip: [0, 0.01, 0], hd: [-0.12, 0.1, 0], fL: [0.16, 0, 0.03, 0], fR: [0.16, 0, -0.03, 0] }),
+  bow: P({ hip: [0, -0.04, -0.12], hipR: [0.75, 0, 0], ch: [0.35, 0, 0], hd: [0.2, 0, 0], hL: [-0.15, -0.45, 0.3], hR: [0.7, -0.3, -0.3], fL: [0.06, 0, 0.05, 0], fR: [0.06, 0, -0.08, 0] }),
+  snapUp: P({ hR: [0.15, 0.62, 0.45], hL: [0.2, -0.8, 0], ch: [-0.05, 0.25, 0], hipR: [0, 0, 0], hd: [0, -0.2, 0.1], hip: [0, 0, 0], fL: [0.1, 0, 0.1, 0], fR: [0.1, 0, -0.1, 0] }), snapDown: P({ hR: [0.35, 0.3, 0.62], hL: [0.2, -0.8, 0], ch: [0.05, 0.35, 0], hipR: [0, 0.1, 0], hd: [0.08, -0.35, 0.12], hip: [0, -0.02, 0], fL: [0.1, 0, 0.1, 0], fR: [0.1, 0, -0.1, 0] }),
+  pullUp: P({ hL: [0.15, 0.95, 0.2], hR: [0.15, 0.95, 0.2], ch: [-0.35, 0, 0], hipR: [0, 0, 0], hd: [-0.5, 0, 0], hip: [0, 0.02, 0], fL: [0.2, 0, 0.1, 0], fR: [0.2, 0, -0.12, 0.2], jaw: 0.4 }), pullDown: P({ hL: [-0.05, -0.5, 0.7], hR: [-0.05, -0.5, 0.7], ch: [0.75, 0, 0], hipR: [0.2, 0, 0], hd: [-0.3, 0, 0], hip: [0, -0.32, 0.05], fL: [0.22, 0, 0.35, 0], fR: [0.22, 0, -0.35, 0.2], jaw: 0.5 }),
+  swipeA: P({ hR: [0.95, 0.45, -0.1], hL: [0.1, 0, 0.5], ch: [-0.05, -0.95, 0], hipR: [0, -0.35, 0], hd: [0, 1.1, 0], hip: [0, -0.1, -0.05] }), swipeB: P({ hR: [-0.45, -0.15, 0.85], hL: [0.95, 0.2, -0.3], ch: [0.15, 1.05, 0], hipR: [0, 0.45, 0], hd: [0, -1.2, 0], hip: [0, -0.16, 0.12] }),
+  wave: P({ hR: [0.45, 0.88, 0.1], hL: [0.15, -0.85, 0], ch: [-0.08, 0, 0.08], hipR: [0, 0, 0], hd: [-0.3, 0, 0.1], hip: [0, 0, 0], fL: [0.08, 0, 0.05, 0], fR: [0.08, 0, -0.05, 0] }),
+};
+X.gut = P({ ch: [0.75, 0, 0], hipR: [0.25, 0, 0], hd: [0.15, 0, 0], hip: [0, -0.1, -0.24], hL: [-0.1, -0.5, 0.45], hR: [-0.1, -0.55, 0.42], jaw: 0.6, fL: [0.1, 0.03, 0.2, 0.3], fR: [0.12, 0.05, -0.1, 0.4] }); X.turn = P({ hipR: [0, 0.8, 0], ch: [-0.1, 0.7, 0.25], hd: [-0.2, 0.7, 0.3], hip: [0, -0.1, -0.12], hL: [0.8, 0.1, 0.3], hR: [0.7, 0.3, -0.3], jaw: 0.4, fR: [0.25, 0, -0.35, 0] });
+const WIN = { quillow: 'cheer', vesper: 'spread', brackjaw: 'proud', skirl: 'wave', tallowmane: 'snapDown', harrow: 'pullUp' };
+const POSEOF = (n) => X[n] || A[n];
+function finisherPose(out, f, t) {
+  const L = FINISH[f.def.id].poses; let i = 0; while (i < L.length - 1 && L[i + 1][0] <= t) i++;
+  out.set(POSEOF(L[i][1])); if (f.def.id === 'vesper' && t > 20 && t < 150) out[POSE.ex[0]] += Math.sin(t * 0.9) * 0.7; if (L[i][1] === 'wave') out[POSE.hR[0]] += Math.sin(t * 0.22) * 0.22; return out;
+}
 const tmp = new Float32Array(PLEN);
-export const newView = () => ({ cur: S.slice(), st: '', from: S.slice(), age: 0, sway: 0, lean: 0, lagX: 0 });
+export const newView = () => ({ cur: S.slice(), vel: new Float32Array(PLEN), st: '', from: S.slice(), age: 0, sway: 0, lean: 0, lagX: 0 });
 
 function locomote(out, f, time, spd, run) {
-  out.set(S); const k = POSE, b = Math.sin(time * 2.6 + f.index * 2);
+  out.set(STAND[f.def.id] || S); const k = POSE, b = Math.sin(time * 2.6 + f.index * 2);
   out[k.hip[0] + 1] += b * 0.012; out[k.ch[0]] += b * 0.03; out[k.hL[0] + 1] += b * 0.03; out[k.hR[0] + 1] -= b * 0.025; out[k.tail[0] + 1] = Math.sin(time * 1.9) * 0.25;
-  if (spd < 0.25) return out;
+  // Weight shifts from foot to foot instead of freezing between breaths
+  const sh = Math.sin(time * 1.3 + f.index * 1.7); out[k.hip[0]] += sh * 0.022; out[k.hipR[0] + 2] += sh * 0.03; out[k.ch[0] + 2] -= sh * 0.035; out[k.hd[0] + 1] += Math.sin(time * 0.7 + f.index) * 0.07;
+  if (f.def.id === 'vesper') { out[k.hip[0] + 1] += Math.sin(time * 3.1) * 0.03; }
+  if (spd < 0.25) return out; if (f.def.id === 'skirl' || f.def.id === 'vesper') mixPose(out, out, S, 0.6);
   const fwd = f.v.x * f.dir.x + f.v.z * f.dir.z, side = -f.v.x * f.dir.z + f.v.z * f.dir.x, a = clamp(spd / f.def.speed, 0, 1), len = f.def.height * 0.62, ph = (f.stepDist / len) * Math.PI, dx = side / spd, dz = fwd / spd;
   for (const [o, s, q] of [[k.fL[0], 1, 0], [k.fR[0], -1, Math.PI]]) {
     const c = Math.cos(ph + q), up = Math.max(0, -Math.sin(ph + q)) * 0.3 * a; // foot stays planted for half the cycle, then lifts and swings through
@@ -70,7 +103,7 @@ function locomote(out, f, time, spd, run) {
 function strike(out, f) {
   const m = MOVES[f.move], n = f.move === 'chase1' ? 'upper' : f.move === 'chase2' ? 'spike' : STYLE[f.def.id][f.move], [w, c] = STRIKES[n], t = f.t;
   const s0 = m.startup * 0.6, s1 = m.startup + 1, s2 = m.startup + m.active + 3, end = m.startup + m.active + m.recover;
-  if (t < s0) mixPose(out, S, w, smooth(t / s0)); else if (t < s1) { const k = clamp((t - s0) / (s1 - s0), 0, 1); mixPose(out, w, c, k * k * (2 - k)); } else if (t < s2) out.set(c); else { mixPose(out, c, S, smooth((t - s2) / (end - s2))); if (n === 'spin') out[POSE.root[0] + 1] = Math.PI * 2; }
+  const idle = STAND[f.def.id]; if (t < s0) mixPose(out, idle, w, smooth(t / s0) * 1.12); else if (t < s1) { const k = clamp((t - s0) / (s1 - s0), 0, 1); mixPose(out, w, c, k * k * k * 1.08); } else if (t < s2) { const q = (t - s1) / (s2 - s1); mixPose(out, w, c, 1.13 - 0.13 * smooth(q)); } else { mixPose(out, c, idle, smooth((t - s2) / (end - s2))); if (n === 'spin') out[POSE.root[0] + 1] = Math.PI * 2; }
   if (!f.grounded) { out[POSE.fL[0] + 1] += 0.18; out[POSE.fR[0] + 1] += 0.22; } return out;
 }
 // Returns [target pose, how quickly to reach it]
@@ -79,9 +112,13 @@ function target(f, time, spd) {
   switch (f.st) {
     case 'atk': return [f.move === 'flurry' ? flurry(o, f) : strike(o, f), 60];
     case 'dash': return [f.dashDir > 0 ? A.dashF : A.dashB, 26]; case 'guard': return [A.guard, 34]; case 'gather': o.set(A.gather); o[POSE.hip[0]] = Math.sin(time * 55) * 0.006; return [o, 14];
-    case 'stun': return [f.hurtSide > 0 ? A.hitA : A.hitB, 40]; case 'blink': return [A.blink, 40]; case 'win': return [A.cheer, 7];
+    case 'stun': { // snap to the blow, then sag; high, low and turning blows all read differently
+      const v = (f.hitN || 0) % 4, base = v === 0 ? A.hitA : v === 1 ? A.hitB : v === 2 ? X.gut : X.turn, sag = clamp(f.t / 22, 0, 1); mixPose(o, base, STAND[f.def.id], sag * sag * 0.45); return [o, f.t < 5 ? 70 : 18]; }
+    case 'dazed': o.set(X.dazed); o[POSE.hip[0]] += Math.sin(time * 2.3) * 0.09; o[POSE.ch[0] + 2] += Math.sin(time * 2.3 - 0.6) * 0.24; o[POSE.ch[0]] += Math.sin(time * 1.7) * 0.12; o[POSE.hd[0] + 2] += Math.sin(time * 2.3 - 1.3) * 0.38; o[POSE.hd[0]] += Math.cos(time * 2.3) * 0.2; o[POSE.fL[0] + 2] += Math.sin(time * 1.15) * 0.05; return [o, 9];
+    case 'held': o.set(f.calm ? X.bow : X.held); if (!f.calm) { o[POSE.hL[0] + 1] += Math.sin(time * 26) * 0.12; o[POSE.hR[0] + 1] += Math.cos(time * 24) * 0.12; } return [o, f.calm ? 7 : 22];
+    case 'finisher': return [finisherPose(o, f, f.finT || 0), 24]; case 'blink': return [A.blink, 40]; case 'win': o.set(POSEOF(f.calm ? 'bow' : WIN[f.def.id])); o[POSE.hip[0] + 1] += Math.sin(time * 2.4) * 0.012; o[POSE.ch[0]] += Math.sin(time * 2.4) * 0.03; if (f.def.id === 'skirl') o[POSE.hR[0]] += Math.sin(time * 9) * 0.2; return [o, 8];
     case 'air': o.set(A.fly); o[POSE.root[0]] = -0.55 - clamp(f.t / 26, 0, 1) * 0.75 ; o[POSE.root[0] + 2] = Math.sin(f.t * 0.16) * 0.2; return [o, 24];
-    case 'ko': return [f.grounded ? A.lie : A.fly, f.grounded ? 14 : 20]; case 'down': return [A.lie, 20]; case 'rise': return [f.t < 11 ? A.crouch : S, 13];
+    case 'ko': return [f.grounded ? A.lie : A.fly, f.grounded ? 14 : 20]; case 'down': return [A.lie, 20]; case 'rise': return [f.t < 11 ? A.crouch : STAND[f.def.id], 13];
     case 'beam': return f.t < BEAM.charge ? [A.aim, 13] : f.t < BEAM.charge + BEAM.fire ? [A.fire, 45] : [S, 9];
     case 'clash': o.set(A.fire); o[POSE.hip[0]] = Math.sin(time * 60) * 0.008; o[POSE.hip[0] + 1] = -0.26; return [o, 30];
     case 'kindle': return [f.t < 30 ? A.gather : A.roar, f.t < 30 ? 14 : 34];
@@ -94,7 +131,10 @@ export function animate(view, f, time, dt) {
   if (f.st !== view.st || f.move !== view.mv) { // keep a finished turn from unwinding backwards
     const y = POSE.root[0] + 1; view.cur[y] = Math.abs(view.cur[y]) > 3.2 ? view.cur[y] - Math.PI * 2 : view.cur[y]; view.st = f.st; view.mv = f.move;
   }
-  blend(view.cur, t, 1 - Math.exp(-k * dt)); const fwd = f.v.x * f.dir.x + f.v.z * f.dir.z; view.lagX += (fwd * 0.06 - view.lagX) * Math.min(1, dt * 7);
+  // Quick moves track closely; everything else swings past its mark and settles, like real weight
+  if (k >= 38) { const q = 1 - Math.exp(-k * dt); for (let n = 0; n < PLEN; n++) { const was = view.cur[n]; view.cur[n] += (t[n] - was) * q; if (dt > 0) view.vel[n] = clamp((view.cur[n] - was) / dt, -14, 14) * 0.55; } }
+  else { let left = Math.min(dt, 0.05); while (left > 1e-5) { const h = Math.min(left, 0.008); left -= h; const w = k * 0.82; for (let n = 0; n < PLEN; n++) { const z = n >= POSE.tail[0] ? 0.42 : n >= POSE.fL[0] && n < POSE.root[0] ? 1 : 0.66; view.vel[n] += ((t[n] - view.cur[n]) * w * w - view.vel[n] * 2 * z * w) * h; view.cur[n] += view.vel[n] * h; } } }
+  const fwd = f.v.x * f.dir.x + f.v.z * f.dir.z; view.lagX += (fwd * 0.06 - view.lagX) * Math.min(1, dt * 7);
   const out = view.out || (view.out = new Float32Array(PLEN)); out.set(view.cur); out[POSE.tail[0]] += clamp(view.lagX, -0.6, 0.8);
   const fl = f.def.id === 'vesper' ? 1 : 0.18, sp = f.grounded ? 2.4 : 11; view.sway += dt * sp; if (f.st !== 'atk') { out[POSE.ex[0]] += (Math.sin(view.sway) * (f.grounded ? 0.16 : 0.6) - (f.st === 'dash' ? 0.7 : 0) + 0.15) * fl; } return out;
 }

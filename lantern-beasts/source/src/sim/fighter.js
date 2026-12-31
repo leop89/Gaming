@@ -17,13 +17,13 @@ export class Fighter {
     this.buf = {}; this.grounded = true; this.hops = 1; this.dmgOut = 1;
     this.combo = 0; this.comboDmg = 0; this.chases = 0; this.blasts = 0;
     this.stun = 0; this.guardAge = 0; this.move01 = 0; this.stepDist = 0; this.hurtSide = 1; this.dashDir = 1;
-    this.trail = []; this.easy = false;
+    this.trail = []; this.easy = false; this.line = [];
     this.stats = { dealt: 0, bestCombo: 0, hits: 0, blinks: 0, beams: 0 };
   }
   get center() { return this.p.y + this.def.height * 0.55; }
   get speed() { return this.def.speed * (this.kindled > 0 ? FIGHT.kindleSpeed : 1); }
   set(st, t = 0) { this.st = st; this.t = t; this.hitDone = false; }
-  get safe() { return ['down', 'rise', 'blink', 'kindle', 'ko', 'win', 'clash'].includes(this.st); }
+  get safe() { return ['down', 'rise', 'blink', 'kindle', 'ko', 'win', 'clash', 'dazed', 'held', 'finisher'].includes(this.st); }
   get canAct() { return this.st === 'free' || this.st === 'dash' || this.st === 'gather' || this.st === 'guard'; }
   power() {
     return this.def.power * this.dmgOut * (this.kindled > 0 ? FIGHT.kindlePower : 1) * (this.boost > 0 ? 1.3 : 1);
@@ -37,7 +37,7 @@ export class Fighter {
 
   // While the picture is frozen on impact, new presses count but nothing runs out
   readInput(inp, frozen) {
-    const age = frozen ? 0 : 1; this.fresh = {};
+    this.remember(inp); const age = frozen ? 0 : 1; this.fresh = {}; if (inp.heavy) this.heavyDir = inp.mx;
     for (const b of BUTTONS) { this.fresh[b] = !!inp[b]; this.buf[b] = inp[b] ? FIGHT.buffer : Math.max(0, (this.buf[b] || 0) - age); }
     this.guardAge = inp.guard ? this.guardAge + age : 0;
   }
@@ -78,7 +78,7 @@ export class Fighter {
     if (this.glow >= FIGHT.beamCost && this.take('beam')) return this.startBeam(fight);
     if (this.take('heavy')) {
       if (this.canChase(foe)) return this.startChase(foe, fight);
-      return this.open(!this.grounded ? 'spike' : inp.mx > 0.5 ? 'lift' : inp.mx < -0.5 ? 'sweep' : 'heavy', fight);
+      return this.open(!this.grounded ? 'spike' : this.heavyDir > 0.5 ? 'lift' : this.heavyDir < -0.5 ? 'sweep' : 'heavy', fight);
     }
     if (this.take('quick')) return this.open(!this.grounded ? 'a1' : this.dashDir > 0 && this.dashed > 0 ? 'rush' : 'q1', fight);
     if (this.glow >= FIGHT.blastCost && this.take('blast')) return this.startBlast(fight);
@@ -128,7 +128,7 @@ export class Fighter {
     const m = MOVES[this.move], d = Math.hypot(foe.p.x - this.p.x, foe.p.z - this.p.z);
     const want = this.def.radius + foe.def.radius + 0.35;
     if (this.t <= m.startup) {
-      if (m.air) { this.v.y = this.move === 'spike' ? Math.max(this.v.y, 1) : Math.min(1.2, Math.max(this.v.y, 0.9)); if (this.p.y > foe.p.y + 1) this.v.y = -3; }
+      if (m.air && foe.st === 'air') this.v.y = Math.max(-14, Math.min(16, (foe.p.y - 0.1 - this.p.y) * 13)); else if (m.air) { this.v.y = this.move === 'spike' ? Math.max(this.v.y, 1) : Math.min(1.2, Math.max(this.v.y, 0.9)); if (this.p.y > foe.p.y + 1) this.v.y = -3; }
       const go = d > want && d < 4.2 ? Math.min((d - want) * 14, m.step * 1.35) : 0;
       this.v.x = this.lock.x * go; this.v.z = this.lock.z * go;
       if (!this.grounded) this.v.y = Math.max(this.v.y, 0.3);
@@ -136,32 +136,45 @@ export class Fighter {
     if (m.multi) this.beat(m, foe, fight);
     else if (this.t > m.startup && this.t <= m.startup + m.active && !this.hitDone && fight.strike(this, foe, m)) this.hitDone = true;
     if (this.t > 2 && !this.queued) {
+      if (m.multi && this.glow >= FIGHT.beamCost && this.take('beam')) this.queued = 'beam';
       if (m.multi) return void (this.t >= m.startup + m.active + m.recover && this.set('free'));
-      if (this.take('heavy')) this.queued = 'heavy'; else if (this.take('quick')) this.queued = m.next || (this.easy && this.move !== 'chase2' ? 'chase' : null);
-      else if (this.hitDone && this.glow >= FIGHT.blastCost && this.take('blast')) this.queued = 'blast';
+this.nextInLine(m);
     }
     const after = m.startup + m.active + (this.hitDone ? 2 : 5);
+    if (this.queued === 'beam') { if (this.beats >= m.multi.length && this.t >= m.multi.at(-1) + 3) { this.queued = null; this.startBeam(fight); this.t = BEAM.charge - 24; } return; }
     if (this.queued === 'chase') { if (this.t >= after && this.canChase(foe)) { this.queued = null; return void this.startChase(foe, fight); } }
     else if (this.queued === 'blast') { if (this.t >= after) { this.queued = null; this.face(foe); return void this.startBlast(fight); } }
     else if (this.queued && this.t >= after) {
       const q = this.queued; this.queued = null; this.face(foe);
-      if (q === 'heavy') { if (this.canChase(foe)) return void this.startChase(foe, fight); const h = this.followUp(); if (h) return void this.startMove(h, fight); }
+      if (q === 'heavy') { if (!MOVES[this.move].air && this.canChase(foe)) return void this.startChase(foe, fight); const h = this.followUp(); if (h) return void this.startMove(h, fight); }
       else return void this.startMove(q, fight);
     }
     if (this.hitDone && this.t >= after && this.glow >= FIGHT.beamCost && this.take('beam')) return void this.startBeam(fight);
     if (this.t >= m.startup + m.active + m.recover) this.set('free');
   }
+  // Remembers up to two presses beyond the current one, in order, so quick fingers lose nothing
+  remember(inp) {
+    if (this.st !== 'atk') { this.line = []; return; }
+    for (const b of ['quick', 'heavy', 'blast']) if (inp[b]) { const e = { b, up: inp.mx > 0.5, age: 0 }; if (this.line.length < 2) this.line.push(e); else if (b !== 'quick') this.line[1] = e; }
+  }
+  nextInLine(m) {
+    for (const e of this.line) e.age++; const e = this.line[0]; if (!e) return; if (e.age > 24) return void this.line.shift();
+    if (e.b === 'blast' && this.glow < FIGHT.blastCost) return void this.line.shift();
+    this.line.shift(); this.buf[e.b] = 0; this.aimUp = e.up;
+    this.queued = e.b !== 'quick' ? e.b : m.next || (this.move === 'lift' ? 'a1' : null) || (this.easy && this.move !== 'chase2' ? 'chase' : null);
+  }
   // What a heavy press turns into, depending on the strike before it
   followUp() {
     if (this.move === 'q3' && this.hitDone && this.glow >= FIGHT.flurryCost) return 'flurry';
-    if (this.move === 'a1' || this.move === 'a2') return 'spike';
+    if (MOVES[this.move].air) return this.move === 'spike' ? null : 'spike';
+    if (this.aimUp && (this.move === 'rush' || this.move === 'sweep')) return 'lift';
     return MOVES[this.move].breaks || this.move === 'q4' || this.move.startsWith('chase') ? null : 'smash';
   }
   // The signature rush lands on a fixed drum pattern and ends with one big blow
   beat(m, foe, fight) {
     if (this.t !== m.multi[this.beats]) return;
     const last = ++this.beats === m.multi.length;
-    if (fight.strike(this, foe, last ? { ...m, ...m.last } : m, last)) this.hitDone = true;
+    if (fight.strike(this, foe, last ? (this.queued === 'beam' ? { ...m, dmg: 30, stun: 70, push: 5, stop: 10 } : { ...m, ...m.last }) : m, last)) this.hitDone = true;
     fight.emit('beat', { who: this.index, last });
   }
   canChase(foe) { return foe.st === 'air' && foe.t > 4 && this.combo > 0 && this.chases < FIGHT.chaseMax && this.glow >= (this.easy ? 0 : FIGHT.chaseCost); }
@@ -212,6 +225,9 @@ export class Fighter {
   do_down() { this.brake(0.14); if (this.t > TIMES.down) this.set('rise'); }
   do_rise(inp, foe) { this.brake(0.3); if (this.t > TIMES.rise) { this.face(foe); this.set('free'); } }
   do_blink(inp, foe) { this.face(foe); this.brake(0.4); if (this.t > TIMES.blink) this.set('free'); }
+  do_dazed() { this.brake(0.25); }
+  do_held() { this.v = { x: 0, y: 0, z: 0 }; }
+  do_finisher() { this.v = { x: 0, y: 0, z: 0 }; }
   do_ko() { this.brake(this.grounded ? 0.12 : 0); }
   do_win(inp, foe) { this.face(foe); this.brake(0.3); }
   do_clash(inp, foe) { this.face(foe); this.brake(0.4); this.v.y = 0; }
@@ -223,6 +239,7 @@ export class Fighter {
   brake(k) { this.v.x *= 1 - k; this.v.z *= 1 - k; }
 
   integrate(fight) {
+    if (this.st === 'held' || this.st === 'finisher') return;
     const loose = this.st === 'air' || this.st === 'ko';
     if (!this.grounded || this.v.y > 0) {
       this.v.y -= ARENA.gravity * (loose ? 0.72 : 1) * DT; this.grounded = false;

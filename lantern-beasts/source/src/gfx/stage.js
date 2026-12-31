@@ -3,7 +3,7 @@ import { GL } from './gl.js'; import * as SH from './shaders.js'; import { M, V 
 import { buildArena, buildGifts, buildShapes, FLOOR } from './arena.js'; import { buildProps } from './props.js'; import { BEASTS } from './beasts.js'; import { Crowd } from './people.js';
 import { Particles } from './particles.js'; import { Camera } from './camera.js'; import { solve } from './rig.js'; import { animate, newView, PORTRAIT } from './anim.js'; import { ROSTER, byId } from '../roster.js'; import { clamp } from '../util.js';
 export const QUALITY = { low: { shells: 0, scale: 0.7, msaa: 0, shadow: 1024, soft: 0, bloom: 0, crowd: 0.5, density: 0.5 }, medium: { shells: 7, scale: 0.9, msaa: 2, shadow: 1536, soft: 1, bloom: 0.8, crowd: 0.8, density: 0.8 }, high: { shells: 14, scale: 1, msaa: 4, shadow: 2048, soft: 1, bloom: 1, crowd: 1, density: 1 } };
-const SUN = V.norm([-0.62, 0.42, -0.66]), SUNC = [2.35, 1.42, 0.84], ID = M.ident();
+const SUN = V.norm([-0.62, 0.42, -0.66]), SUNC = [2.3, 1.08, 0.52], ID = M.ident();
 
 export class Stage {
   constructor(canvas) { this.canvas = canvas; this.gl = new GL(canvas); this.cam = new Camera(); this.beasts = {}; this.time = 0; this.auto = 1; this.lights = []; this.glows = []; this.sprites = []; this.hurt = 0; this.portraits = {}; this.dim = 1; }

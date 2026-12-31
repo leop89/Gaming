@@ -28,6 +28,8 @@ export class Fight {
     for (const s of this.shots) s.prev = { ...s.p };
     if (this.phase === 'intro') {
       if (this.phaseT === 60) this.emit('ready');
+      this.f.forEach((f, i) => { const at = i ? 12 : 64; f.taunt = this.phaseT > at && this.phaseT < at + 40; if (this.phaseT === at + 6) this.emit('taunt', { who: i }); });
+      if (this.phaseT >= FIGHT.introFrames) this.f.forEach((f) => { f.taunt = false; });
       if (this.phaseT >= FIGHT.introFrames) { this.phase = 'fight'; this.phaseT = 0; this.emit('go'); }
     }
     if (live) this.tickClock();

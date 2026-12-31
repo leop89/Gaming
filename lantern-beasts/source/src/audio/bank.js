@@ -6,7 +6,7 @@ const H = (s, o, type, f0, f1, q, dur, vol, at = 0, atk = 0.002) => { const c = 
 const ring = (s, o, f, parts, dur, vol, at = 0) => parts.forEach(([m, a, d], i) => T(s, o, f * m * rnd(0.997, 1.003), f * m * 0.996, dur * d, vol * a, 'sine', at, 0.002 + i * 0.0005));
 const BELL = [[1, 1, 1], [2.02, 0.6, 0.8], [2.74, 0.45, 0.62], [4.1, 0.3, 0.42], [5.43, 0.2, 0.3], [6.8, 0.13, 0.2]];
 // Voices: base pitch, vowel filters, roughness. Nobody speaks; everybody makes themselves clear
-const THROAT = { quillow: [165, [620, 1250], 0.5, 'sawtooth'], vesper: [390, [900, 2300], 0.25, 'triangle'], brackjaw: [82, [330, 780], 0.9, 'sawtooth'], skirl: [310, [1150, 2700], 0.6, 'square'], tallowmane: [215, [720, 1500], 1.4, 'sawtooth'], harrow: [62, [280, 640], 1.0, 'sawtooth'] };
+const THROAT = { quillow: [112, [540, 1080], 1.1, 'sawtooth'], vesper: [255, [780, 2100], 1.0, 'sawtooth'], brackjaw: [58, [300, 700], 1.4, 'sawtooth'], skirl: [215, [980, 2300], 1.3, 'square'], tallowmane: [135, [600, 1300], 1.9, 'sawtooth'], harrow: [44, [240, 560], 1.6, 'sawtooth'] };
 function V(s, pan, who, bend, dur, vol, at = 0) {
   const [f, vow, rough, ty] = THROAT[who] || THROAT.quillow, c = s.ctx, t = c.currentTime + at, o = s.out(pan, 0.35), x = c.createOscillator(), y = c.createOscillator(), g = c.createGain(), wob = c.createOscillator(), wg = c.createGain(), b = f * rnd(0.93, 1.07); x.type = ty; y.type = ty;
   for (const [q, d] of [[x, 1], [y, 1.012]]) { q.frequency.setValueAtTime(b * d * bend[0], t); q.frequency.linearRampToValueAtTime(b * d * bend[1], t + dur * 0.28); q.frequency.exponentialRampToValueAtTime(b * d * bend[2], t + dur); q.connect(g); }

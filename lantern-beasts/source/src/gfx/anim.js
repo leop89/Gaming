@@ -87,7 +87,9 @@ export const newView = () => ({ cur: S.slice(), vel: new Float32Array(PLEN), st:
 
 function locomote(out, f, time, spd, run) {
   out.set(STAND[f.def.id] || S); const k = POSE, b = Math.sin(time * 2.6 + f.index * 2);
-  out[k.hip[0] + 1] += b * 0.012; out[k.ch[0]] += b * 0.03; out[k.hL[0] + 1] += b * 0.03; out[k.hR[0] + 1] -= b * 0.025; out[k.tail[0] + 1] = Math.sin(time * 1.9) * 0.25;
+  // Hunched, breathing hard, teeth showing
+  out[k.ch[0]] += 0.13; out[k.hd[0]] -= 0.12; out[k.hip[0] + 1] -= 0.035; out[k.jaw[0]] = 0.14 + b * 0.07;
+  out[k.hip[0] + 1] += b * 0.02; out[k.ch[0]] += b * 0.055; out[k.hL[0] + 1] += b * 0.03; out[k.hR[0] + 1] -= b * 0.025; out[k.tail[0] + 1] = Math.sin(time * 1.9) * 0.25;
   // Weight shifts from foot to foot instead of freezing between breaths
   const sh = Math.sin(time * 1.3 + f.index * 1.7); out[k.hip[0]] += sh * 0.022; out[k.hipR[0] + 2] += sh * 0.03; out[k.ch[0] + 2] -= sh * 0.035; out[k.hd[0] + 1] += Math.sin(time * 0.7 + f.index) * 0.07;
   if (f.def.id === 'vesper') { out[k.hip[0] + 1] += Math.sin(time * 3.1) * 0.03; }
@@ -123,7 +125,7 @@ function target(f, time, spd) {
     case 'clash': o.set(A.fire); o[POSE.hip[0]] = Math.sin(time * 60) * 0.008; o[POSE.hip[0] + 1] = -0.26; return [o, 30];
     case 'kindle': return [f.t < 30 ? A.gather : A.roar, f.t < 30 ? 14 : 34];
     case 'blast': if (f.t < TIMES.blast - 1) return [A.aim, 22]; return [f.blasts % 2 ? A.shot : A.shot2, 48];
-    default: if (!f.grounded) return [f.v.y > 0 ? A.rise : A.fall, 14]; return [locomote(o, f, time, spd), 20];
+    default: if (f.taunt) { o.set(A.roar); o[POSE.jaw[0]] = 0.75; o[POSE.ch[0] + 1] += Math.sin(time * 34) * 0.04; o[POSE.hd[0] + 1] += Math.sin(time * 41) * 0.05; return [o, 20]; } if (!f.grounded) return [f.v.y > 0 ? A.rise : A.fall, 14]; return [locomote(o, f, time, spd), 20];
   }
 }
 export function animate(view, f, time, dt) {

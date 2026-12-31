@@ -17,6 +17,7 @@ export class Effects {
     switch (e.type) {
       case 'dazed': this.s.broken = 1.3; this.smash({ x: f.p.x, y: f.center, z: f.p.z }, f, 1.8); this.zoom({ x: f.p.x, y: f.center, z: f.p.z }, 1); this.s.punch = 1; cam.shake(0.4); cam.kick = 9; crowd.gasp(1); break;
       case 'finisher': cam.kick = 8; this.zoom({ x: f.p.x, y: f.center, z: f.p.z }, 1); this.domes.push({ x: f.p.x, y: f.center, z: f.p.z, t: 0, life: 0.5, r: 3, c }); crowd.gasp(1); break;
+      case 'taunt': cam.shake(0.14); this.dust(f.p.x, f.p.z, 14, 1.2); this.domes.push({ x: f.p.x, y: f.center, z: f.p.z, t: 0, life: 0.4, r: 1.9, c }); break;
       case 'mercy': crowd.cheer(1); break; case 'finReset': for (const q of A) { q.warp = null; } break;
       case 'cue': this.cue(e, fight, f, c); break;
       case 'hit': { this.smash(e.at, f, e.kind === 'heavy' || e.launch ? Math.min(1.8, 0.8 + e.dmg / 60) : 0.25, e.dir); if (this.s.brutal && e.kind === 'heavy' && e.dmg > 50) { this.s.broken = 1; fight.slow = Math.max(fight.slow, 14); } A[e.who].jolt = e.kind === 'heavy' || e.launch ? 1.5 : 0.8; const h = e.kind === 'heavy' || e.launch, by = fight.f[e.by].def.color; A[e.who].flash = h ? 0.85 : 0.5;
@@ -130,6 +131,7 @@ export class Effects {
       return { mesh: this.s.giftMesh[g.kind], m: M.trs([x, blink ? -5 : y, z], k < 1 ? time * 9 : time * 0.9, 1 + 0.12 * Math.max(0, 1 - Math.abs(g.t - GIFT_RULES.flight - 0.1) * 8)) }; }));
   }
   ambient(dt, time) {
+    if (R() < dt * 16 * this.p.density) { const a = R() * 6.28, d = 3 + R() * 15; this.p.add({ kind: K.glow, x: Math.cos(a) * d, y: R() * 0.5, z: Math.sin(a) * d, vx: 0.7, vy: 0.9 + R() * 1.3, vz: 0.3, s: 0.025 + R() * 0.035, life: 4 + R() * 3, c: [1, 0.35 + R() * 0.2, 0.08], sway: R() * 6 + 0.1, fadeIn: 0.4 }); }
     if (R() < dt * 3.4 * this.p.density) { const a = R() * 6.28, d = 4 + R() * 16; this.p.add({ kind: K.leaf, x: Math.cos(a) * d, y: 5 + R() * 4, z: Math.sin(a) * d, vx: 0.8, vy: -0.75 - R() * 0.4, vz: 0.35, s: 0.07 + R() * 0.05, life: 7, c: [[0.9, 0.35, 0.1], [0.95, 0.6, 0.15], [0.7, 0.18, 0.1]][Math.floor(R() * 3)], rot: R() * 6, vr: r2(2.5), sway: R() * 6 + 0.1, add: false, fadeIn: 0.6, floor: true }); }
     if (R() < dt * 0.55) { const a = R() * 6.28, d = 34 + R() * 26; this.p.add({ kind: K.lantern, x: Math.cos(a) * d, y: 1 + R() * 3, z: Math.sin(a) * d, vx: 0.35, vy: 0.75 + R() * 0.45, vz: 0.2, s: 0.55, life: 34, c: [1, 0.52, 0.2], a: 0.95, keep: true, sway: R() * 6 + 0.1, fadeIn: 3, hold: 5 }); }
   }

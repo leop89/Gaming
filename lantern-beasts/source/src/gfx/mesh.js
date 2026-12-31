@@ -134,5 +134,11 @@ function addSkin(mesh, prims, p, cell, paint) {
   let c = col.map((v) => v / (sum || 1)), m = mat / (sum || 1); if (paint) { const r = paint(p, c, n, b0, m); if (r) { c = r; m = r[3] ?? m; } }
   // Creases between muscles hold shadow
   let ao = 1; for (const h of [0.03, 0.07]) ao -= Math.max(0, 1 - field(prims, p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h) / h) * 0.62; ao = Math.max(0.3, Math.min(1, ao)); c = [c[0] * ao, c[1] * ao, c[2] * ao];
+  // Old scars and war paint: strokes laid over the skin, seen from the front or the back
+  if (mesh.marks && Math.abs(m - 0.2) > 0.03) for (const k of mesh.marks) {
+    if (k.on && !k.on.includes(b0)) continue; if (k.side && n[2] * k.side < 0.12) continue;
+    const x = k.b[0] - k.a[0], y = k.b[1] - k.a[1], t = Math.max(0, Math.min(1, ((p[0] - k.a[0]) * x + (p[1] - k.a[1]) * y) / (x * x + y * y))), d = Math.hypot(p[0] - k.a[0] - x * t, p[1] - k.a[1] - y * t) / (k.w * (k.paint ? 1 : 0.55 + 0.9 * Math.sin(Math.PI * (0.12 + t * 0.76))));
+    if (d < 1) c = k.col; else if (!k.paint && d < 1.7) c = [c[0] * 0.45, c[1] * 0.4, c[2] * 0.42];
+  }
   mesh.v.push(...p, ...n, c[0], c[1], c[2], m, b0, b1, wt); return mesh.n - 1;
 }

@@ -1,0 +1,11 @@
+{
+  "name": "lantern-beasts",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node test/units.mjs && node test/sim.mjs 150",
+    "test:pages": "node test/pages.mjs"
+  }
+}

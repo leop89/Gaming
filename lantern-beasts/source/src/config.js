@@ -1,0 +1,61 @@
+// Every number that tunes the game lives here. Balance changes should not need new code.
+export const FPS = 60;
+export const ARENA = { radius: 10, gravity: 22, wallBounce: 0.35 };
+
+export const FIGHT = {
+  timeLimit: 99, introFrames: 150, buffer: 9,
+  maxGlow: 100, startGlow: 30,
+  glowPerHit: 3.2, glowPerHurt: 1.8, glowGather: 34, glowPassive: 1.2,
+  comboScale: 0.9, comboFloor: 0.35, comboLimit: 14,
+  guardCut: 0.14, perfectWindow: 8, blinkCost: 10,
+  chaseCost: 12, easyChaseCost: 5, chaseMax: 2, airRecover: 30,
+  beamCost: 40, blastCost: 4, blastChain: 5,
+  kindleSeconds: 15, kindlePower: 1.25, kindleSpeed: 1.15,
+  clashFrames: 260, clashMash: 0.045,
+};
+
+// startup / active / recover are in frames (60 per second)
+export const MOVES = {
+  q1:    { startup: 5,  active: 3, recover: 11, reach: 1.25, dmg: 20, stun: 24, push: 2.0, stop: 4, step: 5, next: 'q2' },
+  q2:    { startup: 5,  active: 3, recover: 12, reach: 1.25, dmg: 20, stun: 24, push: 2.0, stop: 4, step: 5, next: 'q3' },
+  q3:    { startup: 7,  active: 3, recover: 14, reach: 1.35, dmg: 26, stun: 28, push: 2.4, stop: 5, step: 5, next: 'q4' },
+  q4:    { startup: 9,  active: 4, recover: 22, reach: 1.45, dmg: 42, launch: [9, 6.5],  stop: 9, step: 6 },
+  heavy: { startup: 17, active: 4, recover: 24, reach: 1.55, dmg: 66, launch: [12, 6], stop: 11, step: 7, breaks: true },
+  smash: { startup: 11, active: 4, recover: 22, reach: 1.5,  dmg: 58, launch: [12, 7], stop: 11, step: 7, breaks: true },
+  chase1:{ startup: 9,  active: 4, recover: 14, reach: 2.2,  dmg: 46, launch: [11, 8],  stop: 10, step: 0 },
+  chase2:{ startup: 9,  active: 4, recover: 20, reach: 2.2,  dmg: 60, launch: [5, -16], stop: 13, step: 0 },
+};
+// Combos with names. The game calls them out when every part lands.
+export const COMBOS = [
+  { name: 'Lantern Rush', keys: ['quick', 'quick', 'quick', 'quick', 'quick', 'quick'], path: 'q1 q2 q3 q4 chase chase', text: 'Just keep pressing' },
+  { name: 'Gatebreaker', keys: ['quick', 'quick', 'heavy', 'heavy'], path: 'q1 q2 smash chase', text: 'Launches early, then follows' },
+  { name: 'Sparkburst', keys: ['quick', 'quick', 'blast', 'blast'], path: 'q1 q2 blast', text: 'Strikes straight into blasts' },
+  { name: 'Festival Finish', keys: ['quick', 'quick', 'quick', 'beam'], path: 'q1 q2 q3 beam', text: 'Needs two lit lanterns' },
+];
+export const BEAM = { charge: 46, fire: 78, ticks: 9, dmg: 215, recover: 26, speed: 34, width: 0.75, blowback: [11, 6] };
+export const TIMES = { guardBreak: 46, down: 34, rise: 22, blink: 16, dash: 15, kindle: 62, blast: 9, blastRecover: 15, dashSpeed: 2.7 };
+
+export const LEVELS = {
+  easy:   { label: 'Easy',   react: 26, guard: 0.16, perfect: 0.0,  aggression: 0.42, chain: 0.45, mash: 4.2, dmg: 0.62, specials: 0.35, score: 1 },
+  normal: { label: 'Normal', react: 16, guard: 0.38, perfect: 0.05, aggression: 0.66, chain: 0.72, mash: 6.2, dmg: 0.85, specials: 0.65, score: 1.5 },
+  hard:   { label: 'Hard',   react: 9,  guard: 0.60, perfect: 0.16, aggression: 0.85, chain: 0.93, mash: 8.2, dmg: 1.0,  specials: 0.95, score: 2.2 },
+};
+// The festival gets harder one step at a time, whatever the chosen difficulty.
+export const LADDER_RAMP = [
+  { dmg: 0.75, react: 12, aggression: -0.18 }, { dmg: 0.85, react: 7, aggression: -0.08 },
+  { dmg: 0.95, react: 3, aggression: 0 }, { dmg: 1.0, react: 0, aggression: 0.05 }, { dmg: 1.08, react: -2, aggression: 0.1 },
+];
+
+export const GIFTS = {
+  gourd:  { name: 'Honey gourd',  text: 'Health restored', heal: 130 },
+  oil:    { name: 'Lamp oil',     text: 'Glow filled up',  glow: 45 },
+  pepper: { name: 'Ember pepper', text: 'Harder hits for 10 seconds', boost: 10 },
+};
+export const GIFT_RULES = { first: 14, every: [17, 26], life: 13, radius: 6.5, clear: 2.4, pickup: 1.25, flight: 1.3, boostPower: 1.3 };
+
+export const SCORE = { win: 1000, health: 1.5, second: 12, combo: 40, perfect: 1000, blink: 60 };
+
+export const DEFAULTS = {
+  difficulty: 'easy', quality: 'high', fps: '60', fov: 46, camSpeed: 5, invert: false,
+  volume: 80, music: 60, shake: true, gifts: true, easy: true, showFps: false,
+};

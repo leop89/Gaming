@@ -1,0 +1,8 @@
+Lantern Beasts
+Everything in this game was made for it. No files, characters, art, names, music or code were taken from another game.
+
+Beasts, crowd, mountain terrace, gifts and effects: original models, built by the game's own code when it starts.
+Music and every sound: original, synthesised live by the game. There are no recordings.
+Fight rules, computer opponents, renderer and menus: original code.
+
+Lettering: Bitter, by Sol Matas and the Bitter Project Authors. SIL Open Font License 1.1, copy included in the licences folder.

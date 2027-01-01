@@ -1,0 +1,8 @@
+MECHA KAIJU
+
+Characters, city, animation, sound and music: original, made for this game in code and in Blender.
+three.js (3D drawing) - MIT licence - https://threejs.org
+Big Shoulders (lettering) by The Big Shoulders Project Authors - SIL Open Font License 1.1
+Dela Gothic One (Japanese and title lettering) by The Dela Gothic Project Authors - SIL Open Font License 1.1, see FONT_LICENSE_DELA.txt
+Blender 5.3 (sculpting and baking the titans) - blender.org
+esbuild (build tool) - MIT licence

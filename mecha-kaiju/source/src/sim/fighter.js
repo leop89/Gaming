@@ -107,7 +107,7 @@ export class Fighter {
     if (!this.hits.has('city')) { this.hits.add('city'); const px = this.x + sx * (this.r + m.reach * 0.6), pz = this.z + sz * (this.r + m.reach * 0.6); near(g.world, px, pz, 2.6, (b) => { if (gapTo(b, px, pz) < 2.2 && this.y < b.y + b.h) g.wreck(b, m.dmg * (m.heavy ? 1.7 : 1.1) * this.def.power, this); }); }
   }
 
-  mouth() { const k = this.def.boss ? 0.8 : 0.84, s = Math.sin(this.face), c = Math.cos(this.face); return [this.x + s * (this.r + 0.35), this.y + this.h * k, this.z + c * (this.r + 0.35)]; }
+  mouth() { const k = this.def.my || (this.def.boss ? 0.8 : 0.84), m = this.def.mz ? this.def.mz * this.def.scale : this.r + 0.35, s = Math.sin(this.face), c = Math.cos(this.face); return [this.x + s * m, this.y + this.h * k, this.z + c * m]; }
   shoot(g) {
     const d = this.def.ranged; if (this.en < d.cost) { if (this.shotT < -0.5) { this.shotT = 0.5; this.say(g, 'empty', { what: 'energy' }); } return; }
     const f = this.target, far = f ? Math.hypot(f.x - this.x, f.z - this.z) : 99; if (f && far < 50 && this.facing(f.x, f.z) < 2.2) this.aim(f.x, f.z);

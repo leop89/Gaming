@@ -1,5 +1,6 @@
 // Plays the bank: where a sound comes from, how loud, and music that follows the danger.
 import { BANK, RATE } from './bank.js';
+import { look } from '../sim/titans.js';
 import { clamp } from '../util.js';
 const HITS = { flesh: 0.55, metal: 0.5 }, BOLTS = { tracer: 0.28, toss: 0.5 };
 export class Sound {
@@ -24,8 +25,8 @@ export class Sound {
       case 'chip': A('chip', { gain: 0.35, gap: 0.08 }); if (e.dmg > 30) A('glass', { gain: 0.22 }); break; case 'fall': A('fall', { gain: Math.min(0.9, 0.3 + e.h * 0.07), rate: 1.35 - Math.min(0.6, e.h * 0.05), gap: 0.09 }); if (e.kind === 'power') A('nova', { gain: 0.9 }); break; case 'car': A('chip', { gain: 0.3, rate: 1.5 }); A('shell', { gain: 0.3 }); break; case 'tree': A('chip', { gain: 0.12, rate: 0.8, gap: 0.1 }); break;
       case 'shoot': A(e.bolt === 'toss' ? 'swingBig' : e.bolt, { gain: BOLTS[e.bolt] || 0.5, gap: 0.05 }); break; case 'burst': A(e.boom ? 'boom' : e.r > 0.6 ? 'heavy' : 'bile', { gain: e.boom ? 0.85 : 0.3 + e.r * 0.25 }); break; case 'ping': A('guard', { gain: 0.35, rate: 1.4 }); break; case 'strike': A('strike', { gain: 0.5, gap: 0.05 }); break;
       case 'beamCharge': A('charge', { gain: 0.45 }); break; case 'beamFire': A('boom', { gain: 0.45, rate: 1.4 }); this.startBeam(f, e.beam); break; case 'clash': A('broken', { gain: 0.6 }); break;
-      case 'signature': A('roar_' + f.kind, { gain: 0.85, flat: true }); A('charge', { gain: 0.5, rate: 0.7 }); break; case 'nova': A('nova', { gain: 1 }); break; case 'grabbed': A('guard', { gain: 0.4, rate: 0.7 }); break; case 'throw': A('swingBig', { gain: 0.6 }); break; case 'lift': A('fall', { gain: 0.4, rate: 1.5 }); break; case 'dropItem': A('chip', { gain: 0.3 }); break; case 'escape': A('broken', { gain: 0.4 }); break;
-      case 'ko': A('nova', { gain: 0.8, rate: 1.1 }); this.play('roar_' + f.kind, { gain: 0.7, rate: 0.72, flat: true, when: this.ctx.currentTime + 0.25 }); break; case 'arrive': this.play('roar_' + f.kind, { gain: 0.75, flat: true, when: this.ctx.currentTime + 0.8 }); A(e.how === 'sea' ? 'splash' : 'boom', { gain: 1, rate: 0.7 }); break; case 'gone': A('fall', { gain: 0.4 }); break;
+      case 'signature': A('roar_' + look(f.kind), { gain: 0.85, flat: true }); A('charge', { gain: 0.5, rate: 0.7 }); break; case 'nova': A('nova', { gain: 1 }); break; case 'grabbed': A('guard', { gain: 0.4, rate: 0.7 }); break; case 'throw': A('swingBig', { gain: 0.6 }); break; case 'lift': A('fall', { gain: 0.4, rate: 1.5 }); break; case 'dropItem': A('chip', { gain: 0.3 }); break; case 'escape': A('broken', { gain: 0.4 }); break;
+      case 'ko': A('nova', { gain: 0.8, rate: 1.1 }); this.play('roar_' + look(f.kind), { gain: 0.7, rate: 0.72, flat: true, when: this.ctx.currentTime + 0.25 }); break; case 'arrive': this.play('roar_' + look(f.kind), { gain: 0.75, flat: true, when: this.ctx.currentTime + 0.8 }); A(e.how === 'sea' ? 'splash' : 'boom', { gain: 1, rate: 0.7 }); break; case 'gone': A('fall', { gain: 0.4 }); break;
       case 'pickup': if (f === g.me || g.o.two) this.play('pickup', { gain: 0.55, flat: true }); break; case 'perk': this.play('full', { gain: 0.6, flat: true }); break; case 'empty': if (f === g.me) this.play('deny', { gain: 0.35, gap: 0.4 }); break; case 'shell': A('shell', { gain: 0.22, gap: 0.06 }); break; case 'thunder': this.play('thunder', { gain: 0.4 + Math.random() * 0.25, pan: Math.random() - 0.5, when: this.ctx.currentTime + 0.3 + Math.random() * 1.2 }); break;
     }
   }

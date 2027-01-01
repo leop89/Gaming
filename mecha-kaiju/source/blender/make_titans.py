@@ -1,24 +1,10 @@
-"""Makes the nine titans for TONNAGE in Blender 5.3.
-
-In Blender: open the Scripting tab, open this file, press Run (the triangle).
-It starts a second, hidden Blender that does the work, so your window stays free.
-Results land next to this file: blends/ (open these), game/ (what the game loads), pictures/, progress.txt
-"""
-import bpy, os, sys, subprocess
-HERE = os.path.dirname(os.path.abspath(globals().get('__file__') or bpy.context.space_data.text.filepath))
-if not os.path.exists(os.path.join(HERE, 'kaiju.py')): HERE = os.path.dirname(bpy.path.abspath(bpy.context.space_data.text.filepath))
-if '--worker' not in sys.argv:
-    log = open(os.path.join(HERE, 'progress.txt'), 'w'); subprocess.Popen([bpy.app.binary_path, '-b', '--factory-startup', '-P', os.path.join(HERE, 'make_titans.py'), '--', '--worker'], stdout=log, stderr=subprocess.STDOUT, creationflags=0x08000000 if os.name == 'nt' else 0); print('Making the titans. Watch progress.txt')
-else:
-    sys.path.insert(0, HERE); import traceback, time, build, kaiju, mechs
-    SIZE, FINE = int(os.environ.get('SIZE', 2048)), int(os.environ.get('FINE', 2)); t = time.time()
-    for d in ('blends', 'game', 'pictures'): os.makedirs(os.path.join(HERE, d), exist_ok=True)
-    P = lambda d, n, e: os.path.join(HERE, d, n + e)
-    for n in (os.environ.get('ONLY') or 'caldera mossback squall longshore undertow margaret kestrel fivefold timberjack').split():
-        try:
-            build.setup(True)
-            if hasattr(kaiju, n): build.creature(n, getattr(kaiju, n)(), P('game', '', ''), SIZE, fine=FINE, pics=P('pictures', n, '.png'), blend=P('blends', n, '.blend'))
-            else: mechs.machine(n, P('game', '', ''), SIZE, pics=P('pictures', n, '.png'), blend=P('blends', n, '.blend'), samples=2)
-            build.log('DONE', n, f'{time.time()-t:.0f}s')
-        except Exception: traceback.print_exc(); build.log('FAILED', n)
-    build.log('ALL FINISHED', f'{time.time()-t:.0f}s')
+import sys, importlib, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import build as B, forge
+n, mode = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'fast'; B.setup(False); BEAST = n in ('magaryu', 'hihio', 'onikama'); d = getattr(importlib.import_module('beasts' if BEAST else n), n); os.makedirs('out', exist_ok=True)
+FACE = mode == 'face'; mode = 'fast' if FACE else mode
+views = ((.62, -1, .12), (-.75, 1, .18))
+Z = dict(zoom=3.1, at=dict(magaryu=(0, -1.3, 6.3), hihio=(0, -1.1, 5.5), onikama=(0, -.6, 6.1), raiko=(0, 0, 6.2), tetsuoni=(0, -.8, 5.5), kitsunebi=(0, -.3, 6.3))[n]) if FACE else {}
+if FACE: views = ((.55, -1, .1),)
+if BEAST: B.creature(n, d(), 'out', fast=mode == 'fast', pics=f'out/{n}{"" if mode == "fast" else "_full"}.png', blend=None if mode == 'fast' else f'out/{n}.blend', H=9 if n == 'magaryu' else 8, samples=14, res=(900, 880), views=views, **Z)
+elif mode == 'fast': forge.machine(n, d, 'out', fast=True, pics=f'out/{n}.png', H=float(sys.argv[3]) if len(sys.argv) > 3 else 8, samples=12, res=(800, 880), views=views, **Z)
+else: forge.machine(n, d, 'out', pics=f'out/{n}_full.png', blend=f'out/{n}.blend', H=8, views=views, **Z)

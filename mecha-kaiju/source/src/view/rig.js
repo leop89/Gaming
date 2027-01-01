@@ -4,7 +4,7 @@ import { stance } from './poses.js';
 import { ground } from '../sim/world.js';
 import { clamp, damp, lerp, wrap } from '../util.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), E = new THREE.Euler(), a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), q1 = Q(), q2 = Q(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
-const KEYS = ['lean', 'twist', 'tilt', 'drop', 'fwd', 'head', 'jaw', 'wing', 'pitch', 'dangle', 'flat', 'sink'];
+const KEYS = ['lean', 'twist', 'tilt', 'drop', 'fwd', 'head', 'jaw', 'wing', 'pitch', 'dangle', 'flat', 'sink', 'blade'];
 export class Rig {
   constructor(body, mat) {
     this.body = body; this.root = new THREE.Group(); this.b = {}; this.rest = {};
@@ -37,7 +37,7 @@ export class Rig {
     this.b[up].position.copy(start); this.b[up].quaternion.setFromUnitVectors(d1, u); this.b[low].position.copy(mid); const w = a4.copy(start).addScaledVector(dir, d).sub(mid).normalize(); this.b[low].quaternion.setFromUnitVectors(d2, w); this.b[end].position.copy(mid).addScaledVector(w, l2); this.b[end].quaternion.copy(endQ || this.b[low].quaternion);
   }
   limbs(p, f, yaw, dt) {
-    if (this.b.armL) for (const s of ['L', 'R']) { const r = this.rest, sg = s === 'L' ? 1 : -1, sh = this.hang('arm' + s, 'chest', this.cq, this.cp, new THREE.Vector3()), l1 = r['arm' + s].distanceTo(r['fore' + s]), l2 = r['fore' + s].distanceTo(r['hand' + s]), A = l1 + l2, h = p[s], tq = q1.setFromEuler(E.set(p.lean * 0.55, p.twist, 0, 'YXZ')), t = new THREE.Vector3(h[0] * sg, h[1], h[2]).multiplyScalar(A * 0.97).applyQuaternion(tq).add(sh), pole = new THREE.Vector3(sg * 0.9, -0.75, -0.55).applyQuaternion(tq); this.d ||= {}; const D = this.d[s] ||= [r['fore' + s].clone().sub(r['arm' + s]).normalize(), r['hand' + s].clone().sub(r['fore' + s]).normalize()]; this.reach('arm' + s, 'fore' + s, 'hand' + s, sh, l1, l2, t, pole, D[0], D[1]); }
+    if (this.b.armL) for (const s of ['L', 'R']) { const r = this.rest, sg = s === 'L' ? 1 : -1, sh = this.hang('arm' + s, 'chest', this.cq, this.cp, new THREE.Vector3()), l1 = r['arm' + s].distanceTo(r['fore' + s]), l2 = r['fore' + s].distanceTo(r['hand' + s]), A = l1 + l2, h = p[s], tq = q1.setFromEuler(E.set(p.lean * 0.55, p.twist, 0, 'YXZ')), t = new THREE.Vector3(h[0] * sg, h[1], h[2]).multiplyScalar(A * 0.97).applyQuaternion(tq).add(sh), pole = new THREE.Vector3(sg * 0.9, -0.75, -0.55).applyQuaternion(tq); this.d ||= {}; const D = this.d[s] ||= [r['fore' + s].clone().sub(r['arm' + s]).normalize(), r['hand' + s].clone().sub(r['fore' + s]).normalize()]; this.reach('arm' + s, 'fore' + s, 'hand' + s, sh, l1, l2, t, pole, D[0], D[1]); if (this.body.sword && s === 'R') this.b.handR.quaternion.multiply(q1.setFromAxisAngle(X, p.blade * 1.5)); }
     this.feet(p, f, yaw, dt);
   }
   feet(p, f, yaw, dt) {
@@ -60,6 +60,7 @@ export class Rig {
   tumble(p) { // lying down and being thrown: turn the whole body about its middle
     const c = new THREE.Vector3(0, this.H, 0), q = new THREE.Quaternion().setFromAxisAngle(X, p.pitch), back = this.body.back || 1.35, dy = -p.flat * (this.H - back); for (const n in this.b) { const o = this.b[n]; o.position.sub(c).applyQuaternion(q).add(c); o.position.y += dy; o.quaternion.premultiply(q); }
   }
+  tip(name, off, out) { return out.copy(off).applyQuaternion(this.b[name].quaternion).add(this.b[name].position).multiplyScalar(this.S).applyAxisAngle(Y, this.root.rotation.y).add(this.root.position); }
   point(name, out) { return out.copy(this.b[name].position).multiplyScalar(this.S).applyAxisAngle(Y, this.root.rotation.y).add(this.root.position); }
 }
 export { lerp };

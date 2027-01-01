@@ -70,6 +70,12 @@ def export(name, low, bones, maps, out, meta):
     json.dump(head, open(os.path.join(out, name + '.json'), 'w')); open(os.path.join(out, name + '.bin'), 'wb').write(blob)
     for k, a in maps.items(): save_img(a, os.path.join(out, f'{name}_{k}.webp'))
     log(name, 'verts', len(v), 'tris', n, 'bytes', len(blob), {k: os.path.getsize(os.path.join(out, f'{name}_{k}.webp')) for k in maps})
+def lite(name, low, bones, out, meta, tris, hard):
+    """the same titan with far fewer triangles, for phones and slow machines"""
+    from mathutils.kdtree import KDTree
+    o = low.copy(); o.data = low.data.copy(); bpy.context.scene.collection.objects.link(o); low.data.calc_loop_triangles(); apply(o, 'DECIMATE', ratio=min(1, tris / len(low.data.loop_triangles)), use_collapse_triangulate=True); o.data.shade_smooth(); P, Q = coords(low), coords(o); t = KDTree(len(P)); [t.insert(p, i) for i, p in enumerate(P)]; t.balance(); n = np.array([t.find(q)[1] for q in Q]); J, W = read(low, 'J')[n], read(low, 'W')[n]; attr(o, 'J', J); attr(o, 'W', W)
+    if hard: apply(o, 'WEIGHTED_NORMAL', keep_sharp=False, weight=60)
+    export(name + '_lite', o, bones, {}, out, meta); bpy.data.objects.remove(o)
 def top4(o, B):
     k = np.argsort(-B, 1)[:, :4]; w = np.take_along_axis(B, k, 1); w /= w.sum(1, keepdims=True); attr(o, 'J', k.astype(np.float32)); attr(o, 'W', w)
 def view_material(name, maps, size): # so the .blend looks right when you open it
@@ -92,34 +98,54 @@ def armature(low, bones): # lets you pose it in Blender
     bpy.ops.object.mode_set(mode='OBJECT'); J, W = read(low, 'J'), read(low, 'W')
     for i, (n, _) in enumerate(bones): g = low.vertex_groups.new(name=n); [g.add(np.nonzero(J[:, k] == i)[0].tolist(), 1, 'ADD') if False else [g.add([int(v)], float(W[v, k]), 'ADD') for v in np.nonzero((J[:, k] == i) & (W[:, k] > .01))[0]] for k in range(4)]
     m = low.modifiers.new('rig', 'ARMATURE'); m.object = o; o.show_in_front = True; a.display_type = 'STICK'
-def preview(low, path, H=7, samples=24, res=(1100, 1000)):
+def preview(low, path, H=7, samples=20, res=(1000, 1100), views=((.62, -1.0, .1),), zoom=1., at=None):
+    from mathutils import Vector
     s = bpy.context.scene; s.render.engine = 'CYCLES'; c = bpy.data.objects.get('cam') or bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     if c.name not in s.collection.objects: s.collection.objects.link(c)
-    from mathutils import Vector; at = Vector((0, .6, H * .5)); c.location = Vector((H * .85, -H * 1.55, H * .6)); c.rotation_euler = (at - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 50; s.camera = c
-    for n, e, col, rot in (('key', 4.5, (1, .78, .55), (.9, .2, 1.1)), ('rim', 2.5, (.5, .7, 1), (1.1, 0, -2.4))):
-        l = bpy.data.objects.get(n)
-        if not l: d = bpy.data.lights.new(n, 'SUN'); d.energy = e; d.color = col; d.angle = .05; l = bpy.data.objects.new(n, d); s.collection.objects.link(l); l.rotation_euler = rot
-    w = s.world or bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.22, .27, .31, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .7; s.render.resolution_x, s.render.resolution_y = res; s.cycles.samples = samples; s.cycles.use_denoising = True; s.view_settings.view_transform = 'AgX'; s.render.image_settings.file_format = 'PNG'; s.render.filepath = path; bpy.ops.render.render(write_still=True); s.cycles.use_denoising = False
+    for n, e, col, rot, sz in (('key', 3.6, (1, .86, .7), (.95, .1, .75), .12), ('rim', 4.5, (.55, .72, 1), (1.2, 0, -2.5), .05), ('fill', .8, (.8, .85, 1), (1.3, 0, -.6), 1.)):
+        if not bpy.data.objects.get(n): d = bpy.data.lights.new(n, 'SUN'); d.energy = e; d.color = col; d.angle = sz; l = bpy.data.objects.new(n, d); s.collection.objects.link(l); l.rotation_euler = rot
+    w = s.world or bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.2, .24, .3, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8; s.render.resolution_x, s.render.resolution_y = res; s.cycles.samples = samples; s.cycles.use_denoising = True; s.view_settings.view_transform = 'AgX'; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA' if s.render.film_transparent else 'RGB'
+    for i, v in enumerate(views): a = Vector(at or (0, 0, H * .5)); d = Vector(v).normalized(); c.location = a + d * H * 3 / zoom; c.rotation_euler = (a - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 85; s.camera = c; s.render.filepath = path if len(views) == 1 else path.replace('.png', f'_{i}.png'); bpy.ops.render.render(write_still=True)
+    s.cycles.use_denoising = False
 
-def creature(name, spec, out, size=1024, tris=14000, vox=.045, fine=1, pics=None, blend=None):
-    t0 = time.time(); prims, bones = spec['prims'], spec['bones']; names = [b[0] for b in bones]; vox *= spec.get('vox', 1); F, lo = grid(prims, vox, spec.get('k', .3)); P, Q = nets(F, lo, vox); hi = quads(name + '_sculpt', P, Q); log(name, 'skin', len(P), f'{time.time()-t0:.0f}s')
-    apply(hi, 'SUBSURF', levels=fine, subdivision_type='CATMULL_CLARK'); P, N = coords(hi), normals(hi); B, Ch = weights(prims, names, P); d, col, orm = spec['skin'](P, N, Ch); d = d.astype(np.float32); move(hi, P + N * d[:, None]); attr(hi, 'Col', col); attr(hi, 'Orm', orm); log(name, 'sculpted', len(P), f'{time.time()-t0:.0f}s')
-    low = hi.copy(); low.data = hi.data.copy(); bpy.context.scene.collection.objects.link(low); low.name = name; apply(low, 'DECIMATE', ratio=tris / (len(hi.data.polygons) * 2), use_collapse_triangulate=True); B, _ = weights(prims, names, coords(low)); low.data.shade_smooth(); top4(low, B)
-    highs, lows = [hi], [low]; ix = {n: i for i, n in enumerate(names)}
-    for p in spec.get('parts', []): # horns and friends, fine and light
+def tufts(f, P, N, Ch, B, names):
+    """fur: every lock is a real curved blade lying along the body"""
+    R = np.random.RandomState(f.get('seed', 1)); w = np.clip(f['where'](P, N, Ch), 0, None); pick = R.choice(len(P), f['n'], False, w / w.sum()); pick = pick[np.argsort(P[pick, 1])]; out = ([], []); G = np.array([0, -1., 0])
+    for r, bag in ((3, out[0]), (1, out[1])):
+        R = np.random.RandomState(7); Vs, Fs, Cs, Os, Bs, o = [], [], [], [], [], 0
+        for i in pick:
+            p, n = P[i], N[i]; flow = f['flow'](p, n) + R.normal(0, .16, 3); flow = flow - n * (flow @ n) * .8; flow /= np.linalg.norm(flow) + 1e-6; d = flow + n * f.get('lift', .55); L = f['len'](p) * (.7 + .6 * R.rand()); rad = f.get('r', .075) * (.75 + .5 * R.rand()) * (L / .5) ** .4; tone = R.rand(); V_, F_ = sweep(p - n * .05, d, L, rad, flow * .5 + G * f.get('sag', .5) * .4 - n * .55, 3 if r == 1 else 7, 2 if r == 1 else 6, .42, .75, 0, False)
+            t = np.repeat(np.linspace(0, 1, (2 if r == 1 else 6) + 1), 3 if r == 1 else 7); Vs.append(V_); Fs += [tuple(k + o for k in q) for q in F_]; o += len(V_); Cs.append(f['col'](p, t, tone, np.tile(np.arange(3 if r == 1 else 7), (2 if r == 1 else 6) + 1))); Bs.append(np.repeat(B[i][None], len(V_), 0))
+        bag += [np.concatenate(Vs), Fs, np.concatenate(Cs), np.concatenate(Bs)]
+    return out
+def creature(name, spec, out, size=2048, tris=42000, vox=.045, fine=2, pics=None, blend=None, fast=False, **pk):
+    t0 = time.time(); prims, bones = spec['prims'], spec['bones']; names = [b[0] for b in bones]; vox *= spec.get('vox', 1); F, lo = grid(prims, vox, spec.get('k', .3)); P, Q = nets(F, lo, vox); hi = quads(name + '_sculpt', P, Q); log(name, 'skin', len(P), f'{time.time()-t0:.0f}s'); fine = 1 if fast else fine
+    apply(hi, 'SUBSURF', levels=fine, subdivision_type='CATMULL_CLARK'); P, N = coords(hi), normals(hi); BW, Ch = weights(prims, names, P); d, col, orm = spec['skin'](P, N, Ch); move(hi, P + N * d.astype(np.float32)[:, None]); attr(hi, 'Col', col); attr(hi, 'Orm', orm); log(name, 'sculpted', len(P), f'{time.time()-t0:.0f}s'); highs, lows = [hi], []; ix = {n: i for i, n in enumerate(names)}
+    if not fast:
+        low = hi.copy(); low.data = hi.data.copy(); bpy.context.scene.collection.objects.link(low); low.name = name; apply(low, 'DECIMATE', ratio=tris / (len(hi.data.polygons) * 2), use_collapse_triangulate=True); b, _ = weights(prims, names, coords(low)); low.data.shade_smooth(); top4(low, b); lows = [low]; log(name, 'light copy', f'{time.time()-t0:.0f}s')
+    if spec.get('fur'):
+        for f in spec['fur']:
+            (Vh, Fh, Chh, Bh), (Vl, Fl, _, Bl) = tufts(f, P, N, Ch, BW, names); o = mesh('fur', Vh, Fh); attr(o, 'Col', Chh); attr(o, 'Orm', np.tile([0, .78, 0], (len(Vh), 1))); highs.append(o)
+            if not fast: o = mesh('fur', Vl, Fl); top4(o, Bl); lows.append(o)
+    for p in spec.get('parts', []):
         for res, bag in ((3, highs), (1, lows)):
-            V_, F_ = p['make'](res); o = mesh('part', V_, F_, p.get('smooth', True)); n = len(V_); g = p['paint'](V_)
-            if res == 3: attr(o, 'Col', g[0]); attr(o, 'Orm', g[1])
+            if res == 1 and fast: continue
+            V_, F_ = p['make'](res); o = mesh('part', V_, F_, p.get('smooth', True)); n = len(V_)
+            if res == 3: g = p['paint'](V_); attr(o, 'Col', g[0]); attr(o, 'Orm', g[1])
             else:
                 b = np.zeros((n, len(names)), np.float32)
                 if p.get('weights'): [b.__setitem__((slice(None), ix[k]), w) for k, w in p['weights'](V_).items()]
                 else: b[:, ix[p['bone']]] = 1
                 top4(o, b); [o.data.attributes.remove(a) for a in list(o.data.attributes) if a.name in ('Col', 'Orm')]
             bag.append(o)
+    if not fast: # every part is painted on its own, far from its neighbours, so nothing bleeds across
+        for bag in (highs, lows):
+            for i, o in enumerate(bag): attr(o, 'Ex', np.tile([i / 400, 0, 0], (len(o.data.vertices), 1))); move(o, coords(o) + np.array([i * 25., 0, 0], np.float32))
+    high = join(name + '_sculpt', highs)
+    if fast: import forge; setmat(high, forge.quick(None)); preview(high, pics, **pk); return
     for a in ('Col', 'Orm'): low.data.attributes.remove(low.data.attributes[a])
-    high = join(name + '_sculpt', highs); low = join(name, lows); unwrap(low); log(name, 'unwrapped', f'{time.time()-t0:.0f}s')
-    e = spec.get('ext', .07); nor = bake(low, [high], size, 'NORMAL', emit_mat('shape', '', 'bump'), 4, e); c = bake(low, [high], size, 'EMIT', emit_mat('c', 'Col', 'emit'), 1, e); o = bake(low, [high], size, 'EMIT', emit_mat('o', 'Orm', 'emit'), 1, e); ao = bake(low, [high], size, 'AO', emit_mat('shape', '', 'bump'), 24, e)[..., 0]; log(name, 'baked', f'{time.time()-t0:.0f}s')
-    nor[..., 2] = ao; maps = dict(col=srgb(c), nor=nor, orm=o); export(name, low, bones, maps, out, spec.get('meta', {})); setmat(low, view_material(name, maps, size))
-    high.hide_render = True; high.hide_set(True)
-    if pics: preview(low, pics, spec.get('H', 7)); log(name, 'picture', f'{time.time()-t0:.0f}s')
+    low = join(name, lows); low.data.calc_loop_triangles(); log(name, 'tris', len(low.data.loop_triangles)); unwrap(low, 1.15, .0015); log(name, 'unwrapped', f'{time.time()-t0:.0f}s')
+    e = spec.get('ext', .06); nor = bake(low, [high], size, 'NORMAL', emit_mat('shape', '', 'bump'), 3, e); c = bake(low, [high], size, 'EMIT', emit_mat('c', 'Col', 'emit'), 2, e); o = bake(low, [high], size, 'EMIT', emit_mat('o', 'Orm', 'emit'), 1, e); log(name, 'painted', f'{time.time()-t0:.0f}s'); [move(q, coords(q) - np.round(read(q, 'Ex')[:, :1] * 400) * np.array([[25., 0, 0]], np.float32)) for q in (high, low)]; ao = bake(low, [high], size, 'AO', emit_mat('shape', '', 'bump'), 14, e)[..., 0]; log(name, 'baked', f'{time.time()-t0:.0f}s')
+    nor[..., 2] = ao; maps = dict(col=srgb(c), nor=nor, orm=o); export(name, low, bones, maps, out, spec.get('meta', {})); lite(name, low, bones, out, spec.get('meta', {}), 16000, False); setmat(low, view_material(name, maps, size)); high.hide_render = True; high.hide_set(True)
+    if pics: preview(low, pics, **pk)
     if blend: bpy.data.objects.remove(high); armature(low, bones); bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)

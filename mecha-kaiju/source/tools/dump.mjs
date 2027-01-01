@@ -1,3 +1,0 @@
-// Hands the plate layout of every machine to the Blender script.
-import { build } from 'esbuild'; import fs from 'fs'; import zlib from 'zlib';
-const r = await build({ stdin: { contents: "export * from './blender/design/mechs.js'", resolveDir: '.' }, bundle: true, write: false, format: 'esm', platform: 'node' }); fs.writeFileSync('/tmp/mechs.mjs', r.outputFiles[0].text); const { MECHS } = await import('/tmp/mechs.mjs'), o = {}; for (const k in MECHS) { const b = MECHS[k](); o[k] = { bones: b.bones, parts: b.kit.log, glow: b.glow }; console.log(k, b.kit.log.length, 'parts'); } fs.writeFileSync(process.argv[2], zlib.gzipSync(JSON.stringify(o)));

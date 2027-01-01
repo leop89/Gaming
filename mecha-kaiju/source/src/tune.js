@@ -1,6 +1,6 @@
 // Every number that changes how the game plays lives here. 1 unit = 10 metres.
 export const T = {
-  size: { mech: 1.4, kaiju: 1.62, deep: 1.75, mass: { mech: 2.7, kaiju: 4.2, deep: 5.4 } }, // how much bigger than their models the titans stand
+  size: { mech: 1.4, kaiju: 1.62, deep: 2.65, mass: { mech: 2.7, kaiju: 4.2, deep: 5.4 } }, // how much bigger than their models the titans stand
   step: 1 / 60,
   world: { edge: 102, sea: 0, wade: -2.3, cityX: 48, cityZ: 36, pitch: 12, road: 3.4, quay: 50 },
   move: { accel: 9, airAccel: 2.5, walk: 8.4, water: 0.62, gravity: 26, jump: 16, hover: 7.5, hoverCost: 16, turn: 7.5 },

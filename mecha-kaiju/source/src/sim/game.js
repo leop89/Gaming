@@ -7,7 +7,7 @@ import { Crowd } from './crowd.js';
 import { makeWorld, near, gapTo, ground } from './world.js';
 import { clamp, rng } from '../util.js';
 const SPOTS = [[-30, 66, 'sea'], [72, 26, 'sea'], [14, -58, 'hill'], [-78, 18, 'sea'], [48, -52, 'sky'], [-44, -52, 'hill'], [0, 72, 'sea']];
-export const STEPS = ['First contact', 'Second alarm', 'Three-way', 'The heavy', 'Hikishio rises'];
+export const STEPS = ['First contact', 'Second alarm', 'Three-way', 'The heavy', 'The big one'];
 export class Game {
   constructor(o) { // o: mode story|versus|roam, titans[], difficulty, seed, two
     this.o = o; this.mode = o.mode; this.R = rng(o.seed || 1); this.world = makeWorld(7); this.ev = []; this.fighters = []; this.shots = []; this.strikes = []; this.time = 0; this.slow = 0; this.over = null; this.wave = 0; this.waitT = 0; this.lost = 0; this.perks = []; this.phase = 'fight'; this.brains = new Map(); this.nid = 1; this.koT = 0;
@@ -19,9 +19,9 @@ export class Game {
     this.retarget();
   }
   add(kind, team, x, z, o) { const f = new Fighter(this.nid++, kind, team, x, z, o); this.fighters.push(f); return f; }
-  plan(me) { // rivals mostly come from the other side; your own kind turns up for the three-way
+  plan(me) { // every other titan turns up once, two of them together, then the big one
     const side = TITANS[me].side, other = ROSTER.filter((k) => TITANS[k].side !== side), own = ROSTER.filter((k) => TITANS[k].side === side && k !== me), mix = (l) => l.map((v) => [this.R(), v]).sort((p, q) => p[0] - q[0]).map((v) => v[1]); const A = mix(other), B = mix(own);
-    return [[A[0]], [A[1]], [A[2], B[0]], [A[3]], ['undertow']];
+    return [[A[0]], [B[0]], [A[1], B[1]], [A[2]], [me === 'magaryu' ? 'shin_tetsuoni' : 'shin_magaryu']];
   }
   foes(a, b) { return a.team !== b.team; }
   living(f) { return !f.out && f.st !== 'ko'; }

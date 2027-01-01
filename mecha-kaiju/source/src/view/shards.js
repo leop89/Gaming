@@ -1,0 +1,20 @@
+// A building that falls breaks into pieces of its own walls. Each piece waits until what held it up is gone, falls, tumbles, and stays where it lands.
+import * as THREE from 'three';
+import { ground } from '../sim/world.js';
+const G = 15, _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -90, 0), R = Math.random;
+export class Shards {
+  constructor(mat, max) { const g = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2).toNonIndexed(), gp = g.attributes.position; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i), h = (a) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + a * 53.3) * 43758.5; return s - Math.floor(s) - 0.5; }; gp.setXYZ(i, x * (1 + h(1) * 0.5), y * (1 + h(2) * 0.5), z * (1 + h(3) * 0.5)); } g.computeVertexNormals(); this.max = max; this.im = new THREE.InstancedMesh(g, mat, max); g.setAttribute('aInfo', (this.info = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4))); g.setAttribute('aSize', (this.size = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3))); this.im.castShadow = this.im.receiveShadow = true; this.im.frustumCulled = false; for (let i = 0; i < max; i++) { this.im.setMatrixAt(i, HIDE); this.im.setColorAt(i, new THREE.Color(1, 1, 1)); } this.n = 0; this.live = new Map(); }
+  // parts: the building's own boxes. dx, dz: which way it was hit. y0: how high
+  shatter(b, parts, dx, dz, budget) {
+    const main = parts.filter((p) => p[0] === 'box' && p[4] * p[5] * p[6] > 0.35 && p[5] > 0.3), vol = main.reduce((s, p) => s + p[4] * p[5] * p[6], 0), T = b.h > 4 ? 0.5 + b.h * 0.04 : 0.18, unit = Math.max(0.55, Math.cbrt(vol / budget) * 1.15), c = new THREE.Color();
+    for (const p of main) { const [, px, py, pz, w, h, d, colour, st] = p, nx = Math.max(1, Math.round(w / unit / 1.25)), ny = Math.max(1, Math.round(h / unit)), nz = Math.max(1, Math.round(d / unit / 1.25)); c.set(colour);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { if (nx > 2 && nz > 2 && i > 0 && i < nx - 1 && k > 0 && k < nz - 1 && j < ny - 1) continue; const n = this.n++ % this.max, sx = w / nx, sy = h / ny, sz = d / nz, x = b.x + px - w / 2 + sx * (i + 0.5), y = b.y + py - h / 2 + sy * (j + 0.5), z = b.z + pz - d / 2 + sz * (k + 0.5), up = (y - b.y) / b.h, toward = ((x - b.x) * dx + (z - b.z) * dz) / (Math.max(b.w, b.d) / 2 + 0.01);
+        const s = { n, x, y, z, sx, sy, sz, vx: dx * (1 + up * 2.4) * (0.5 + R()) + (R() - 0.5) * 3, vy: R() * 0.8, vz: dz * (1 + up * 2.4) * (0.5 + R()) + (R() - 0.5) * 1.6, rx: 0, ry: 0, rz: 0, wx: (R() - 0.5) * 3.4 + dz * up * 1.1, wy: (R() - 0.5) * 1.2, wz: (R() - 0.5) * 3.4 - dx * up * 1.1, wait: T * (0.04 + 0.5 * up + 0.3 * Math.max(0, toward) + R() * R() * 0.5), b: 0, low: Math.min(sx, sy, sz) * 0.42 + R() * Math.min(0.9, b.h * 0.07) };
+        this.info.setXYZW(n, st === 7 ? 2 : st, b.seed, 0.16, 1 + R()); this.size.setXYZ(n, sx, sy, sz); this.im.setColorAt(n, c); this.live.set(n, s); this.put(s); } }
+    this.info.needsUpdate = this.size.needsUpdate = this.im.instanceColor.needsUpdate = true; return T;
+  }
+  put(s) { this.im.setMatrixAt(s.n, _m.compose(_p.set(s.x, s.y, s.z), _q.setFromEuler(_e.set(s.rx, s.ry, s.rz)), _s.set(s.sx * 0.98, s.sy * 0.98, s.sz * 0.98))); this.im.instanceMatrix.needsUpdate = true; }
+  tick(dt, land) {
+    for (const [k, s] of this.live) { if ((s.wait -= dt) > 0) { if (s.wait < 0.25) { s.x += (R() - 0.5) * 0.03; this.put(s); } continue; } s.vy -= G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.rx += s.wx * dt; s.ry += s.wy * dt; s.rz += s.wz * dt; const g = ground(s.x, s.z) + s.low; if (s.y < g) { s.y = g; if (!s.b && R() < 0.3) land?.(s); s.b++; if (s.b > 3 || s.vy > -2) { s.rx = Math.round(s.rx / 1.571) * 1.571 + (R() - 0.5) * 0.5; s.rz = Math.round(s.rz / 1.571) * 1.571 + (R() - 0.5) * 0.5; this.put(s); this.live.delete(k); continue; } s.vy *= -0.22; s.vx *= 0.5; s.vz *= 0.5; s.wx *= 0.5; s.wz *= 0.5; } this.put(s); }
+  }
+}

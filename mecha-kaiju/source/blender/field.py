@@ -69,11 +69,13 @@ def cells(P, s=0, jit=.85):
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def mix(a, b, t): return a + (b - a) * (t[:, None] if np.ndim(t) == 1 and np.ndim(a) != 1 or (np.ndim(t) == 1 and np.ndim(b) == 1 and len(np.shape(b)) == 1 and len(b) == 3) else t)
 def hexc(h): c = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32); return np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4).astype(np.float32)
-def weights(prims, bones, P, channels=5):
-    D = np.stack([sd(p, P) for p in prims], 1); d = D - D.min(1, keepdims=True); W = np.exp(-d * 7); C = np.exp(-d * 11); B = np.zeros((len(P), len(bones)), np.float32); Ch = np.zeros((len(P), channels), np.float32); ix = {b: i for i, b in enumerate(bones)}
-    for i, p in enumerate(prims):
-        if p['k'] is not None and p['k'] < 0: continue
-        B[:, ix[p['bone']]] += W[:, i]; Ch[:, p['c']] += C[:, i]
+def weights(prims, bones, P, channels=6, sharp=7):
+    ix = {b: i for i, b in enumerate(bones)}; B = np.zeros((len(P), len(bones)), np.float32); Ch = np.zeros((len(P), channels), np.float32)
+    for s in range(0, len(P), 60000):
+        Q = P[s:s + 60000]; D = np.stack([sd(p, Q) for p in prims], 1); d = D - D.min(1, keepdims=True); W = np.exp(-d * sharp); C = np.exp(-d * 11)
+        for i, p in enumerate(prims):
+            if p['k'] is not None and p['k'] < 0: continue
+            B[s:s + 60000, ix[p['bone']]] += W[:, i]; Ch[s:s + 60000, p['c']] += C[:, i]
     return B, Ch / Ch.sum(1, keepdims=True)
 # ---- horns, claws, teeth: one sweep made twice, fine for the bake and light for the game
 def sweep(at, d, L, r, bend=(0, 0, 0), n=8, seg=6, flat=1., pow=.8, ridge_=0., base=True):

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAMPAGE: Unreal edition</title>
+<meta name="description" content="Escaped apes, a wrecked New York avenue, and you.">
+<meta property="og:title" content="RAMPAGE: Unreal edition">
+<meta property="og:description" content="Escaped apes, a wrecked New York avenue, and you.">
+<meta property="og:image" content="https://leop89.github.io/Gaming/rampage-unreal/title.jpg">
+<style>
+  @font-face { font-family: BC; font-weight: 500; src: url(bc500.woff2) format("woff2"); }
+  @font-face { font-family: BC; font-weight: 600; src: url(bc600.woff2) format("woff2"); }
+  @font-face { font-family: BC; font-weight: 800; src: url(bc800.woff2) format("woff2"); }
+  :root { --bone: #e8e1d3; --mute: #b9b5ac; --orange: #e2452a; --soot: #0a0b0c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--soot); color: var(--bone); font: 500 20px/1.5 BC, "Arial Narrow", Arial, sans-serif; }
+  header { min-height: 88vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 32px max(6vw, 24px) 48px;
+    background: linear-gradient(90deg, rgba(6,7,8,.9), rgba(6,7,8,.55) 42%, transparent 75%), linear-gradient(0deg, var(--soot), transparent 40%), url(title.jpg) 78% 50% / cover no-repeat; }
+  h1 { margin: 0 0 18px; line-height: 0; }
+  h1 img { width: min(600px, 100%); height: auto; }
+  header p { max-width: 520px; margin: 0 0 24px; font-size: 21px; }
+  .play { display: inline-block; align-self: flex-start; padding: 15px 40px; border-left: 6px solid var(--orange); background: var(--bone); color: #141714; font-size: 24px; font-weight: 700; text-decoration: none; }
+  .play:hover { background: #fff8ea; }
+  a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+  header .note { margin: 16px 0 0; font-size: 17px; color: var(--mute); }
+  main { padding: 24px max(6vw, 24px) 56px; }
+  h2 { margin: 32px 0 14px; font-size: 26px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+  .shots img { display: block; width: 100%; height: auto; }
+  main p { max-width: 640px; }
+  main a { color: #ff7a5c; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="logo.webp" width="1200" height="251" alt="RAMPAGE"></h1>
+  <p>The apes are loose in New York. Hold the avenue wave after wave, keep the citizens alive, and bring down Subject Zero.</p>
+  <a class="play" href="../rampage-live/">Play</a>
+  <p class="note">You need the password from the person who invited you, and their computer has to be on and streaming.</p>
+</header>
+<main>
+  <h2>From the game</h2>
+  <div class="shots">
+    <img src="pictures/duck.jpg" width="1280" height="720" loading="lazy" alt="An ape in a shirt holding a rubber duck over its head">
+    <img src="pictures/ray-gun.jpg" width="1280" height="720" loading="lazy" alt="Apes charging at a purple cosmic ray gun">
+    <img src="pictures/explosion.jpg" width="1280" height="720" loading="lazy" alt="A car blown into the air">
+    <img src="pictures/citizens.jpg" width="1280" height="720" loading="lazy" alt="Citizens running and ducking beside a taxi">
+    <img src="pictures/hammer.jpg" width="1280" height="720" loading="lazy" alt="Swinging the giant hammer at a wreck">
+    <img src="pictures/avenue.jpg" width="1280" height="720" loading="lazy" alt="Carrying the hammer up the avenue">
+  </div>
+  <h2>How playing works</h2>
+  <p>This is the big version of RAMPAGE, made in Unreal Engine. It is a large Windows game, so it runs on its owner's computer and you play it in your browser. Chrome or Edge works best. Phones get touch controls.</p>
+  <p>Nobody streaming right now? <a href="../rampage/">Play the smaller browser version</a>. It needs no password.</p>
+</main>
+</body>
+</html>

@@ -1,22 +1,28 @@
-// Every sound is synthesised here; there are no audio files. Impacts are built from layers:
+// Every effect is synthesised here; only the voices are recordings (voice.js). Impacts are built from layers:
 // a crack, a body, a deep thump and debris, so the same punch never sounds quite the same twice.
-import { Music } from './music.js'; import { bank } from './bank.js'; import { TRIM } from './trim.js';
+import { Music } from './music.js'; import { bank } from './bank.js'; import { TRIM } from './trim.js'; import { Voice } from './voice.js';
 export class Sound {
-  constructor() { this.ctx = null; this.vol = 0.8; this.mus = 0.6; this.last = {}; this.loops = {}; this.count = {}; }
+  constructor() { this.ctx = null; this.vol = 0.8; this.mus = 0.6; this.last = {}; this.loops = {}; this.count = {}; this.voice = new Voice(this); }
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; this.wire(new C()); this.place(); this.music = new Music(this.ctx, this.musicBus, this.noise, this.rev, this.duckBus);
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; this.wire(new C()); if (this.want) this.room(this.want); this.place(); this.voice.load(['caller', ...(this.cast || [])]); this.music = new Music(this.ctx, this.musicBus, this.noise, this.rev, this.duckBus);
   }
   // Mixer: effects and music each have a bus; big hits push the music down for a moment
   wire(c) {
     this.ctx = c; const G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
-    this.master = G(1, c.destination); const lim = c.createDynamicsCompressor(); lim.threshold.value = -7; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(this.master);
-    this.fx = G(0.72, lim); this.duckBus = G(1, lim); this.musicBus = G(1, this.duckBus);
+    this.master = G(1, c.destination); const lim = c.createDynamicsCompressor(); lim.threshold.value = -7; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.12; // A soft ceiling for the spikes too short for the limiter to catch
+    const top = c.createWaveShaper(), half = G(0.5, top), cap = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, m = Math.abs(x); cap[i] = Math.sign(x) * (m < 0.75 ? m : 0.75 + 0.2 * Math.tanh((m - 0.75) / 0.2)); } top.curve = cap; top.connect(this.master); lim.connect(half);
+    // Effects run twice: once clean, once crushed hard underneath, which is what makes a punch feel heavy
+    const EQ = (type, f, g, to) => { const q = c.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 0.8; q.gain.value = g; q.connect(to); return q; }, tone = EQ('lowshelf', 95, 3.5, EQ('peaking', 380, -2.5, EQ('peaking', 3600, 2, lim))), crush = c.createDynamicsCompressor(); crush.threshold.value = -34; crush.ratio.value = 16; crush.knee.value = 6; crush.attack.value = 0.006; crush.release.value = 0.16; crush.connect(G(0.3, tone));
+    this.fx = G(0.66, tone); this.fx.connect(crush); this.talk = G(0.95, lim); this.duckBus = G(1, lim); this.musicBus = G(1, this.duckBus);
     const cv = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; cv[i] = Math.tanh(x * 3.4) * 0.8; } this.curve = cv; this.trim = 1;
     const n = c.sampleRate * 2, b = (this.noise = c.createBuffer(1, n, c.sampleRate)), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    // An open mountainside: a few early slaps off the terraces, then a soft tail
-    const len = Math.floor(c.sampleRate * 2.1), rv = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const x = rv.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len; lp += ((Math.random() * 2 - 1) - lp) * (0.5 - 0.4 * t); x[i] = lp * (1 - t) ** 3.6 * 0.8; } for (const [ms, a] of [[23, 0.5], [41, 0.34], [67, 0.26], [103, 0.17]]) x[Math.floor(((ms + ch * 7) / 1000) * c.sampleRate)] += a; }
-    this.rev = c.createConvolver(); this.rev.buffer = rv; this.rev.connect(G(0.3, lim)); this.volume(this.vol, this.mus);
+    this.lim = lim; this.rev = c.createConvolver(); this.room('terrace'); this.rev.connect(G(0.3, lim)); this.volume(this.vol, this.mus);
+  }
+  // Each battlefield has its own echo: [seconds, brightness, early slaps in ms, strength]
+  room(id) {
+    const c = this.ctx; if (!c) { this.want = id; return; } if (this.roomId === id) return; this.roomId = id; const [secs, air, slaps, amt] = { terrace: [2.1, 0.5, [23, 41, 67, 103], 1], harbour: [1.5, 0.34, [61, 128, 197], 0.8], chapel: [3.6, 0.62, [17, 29, 43, 59, 83], 1.15], pit: [2.8, 0.26, [12, 21, 37, 52], 1.2] }[id] || [2.1, 0.5, [23, 41, 67], 1];
+    const len = Math.floor(c.sampleRate * secs), rv = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const x = rv.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len; lp += ((Math.random() * 2 - 1) - lp) * (air - air * 0.8 * t); x[i] = lp * (1 - t) ** 3.6 * 0.8 * amt; } slaps.forEach((ms, n) => (x[Math.floor(((ms + ch * 7) / 1000) * c.sampleRate)] += (0.5 * amt) / (1 + n * 0.5))); } this.rev.buffer = rv;
   }
   // A fresh overdrive for each sound, so each can sit at its own level
   get dirt() { const w = this.ctx.createWaveShaper(), g = this.ctx.createGain(); w.curve = this.curve; w.oversample = '2x'; g.gain.value = this.trim; w.connect(g); g.connect(this.fx); return w; }

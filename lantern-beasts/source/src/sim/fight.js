@@ -2,7 +2,7 @@
 import { FPS, ARENA, FIGHT, MOVES, BEAM, TIMES, GIFTS, GIFT_RULES, SCORE, COMBOS } from '../config.js';
 import { Battlefield } from './hazards.js';
 import { Fighter, emptyInput } from './fighter.js';
-import { DAZE, FINISH, Sequence } from './finish.js';
+import { DAZE, FINISH, Sequence, track, stepAt } from './finish.js';
 import { rng, clamp } from '../util.js';
 const DT = 1 / FPS;
 
@@ -28,10 +28,12 @@ export class Fight {
     for (const f of this.f) f.prev = { ...f.p };
     for (const s of this.shots) s.prev = { ...s.p };
     if (this.phase === 'intro') {
-      if (this.phaseT === 60) this.emit('ready');
-      this.f.forEach((f, i) => { const at = i ? 12 : 64; f.taunt = this.phaseT > at && this.phaseT < at + 40; if (this.phaseT === at + 6) this.emit('taunt', { who: i }); });
-      if (this.phaseT >= FIGHT.introFrames) this.f.forEach((f) => { f.taunt = false; });
-      if (this.phaseT >= FIGHT.introFrames) { this.phase = 'fight'; this.phaseT = 0; this.emit('go'); }
+      const o = this.opts.opening, len = o ? o.frames : FIGHT.introFrames, press = (i) => i && (i.quick || i.heavy || i.jump || i.blast); if (o && this.phaseT > 15 && this.phaseT < len - 54 && (press(inputs[0]) || (o.both && press(inputs[1])))) { this.phaseT = len - 53; this.emit('skip'); }
+      if (o) o.cuts.forEach((c) => { if (this.phaseT === c.at) this.emit('speak', { who: c.i, key: c.k }); });
+      if (this.phaseT === (o ? len - 50 : 60)) this.emit('ready');
+      this.f.forEach((f, i) => { const at = o ? o.cuts.find((c) => c.i === i).at : i ? 12 : 64; f.taunt = this.phaseT > at && this.phaseT < at + 40; if (this.phaseT === at + 6) this.emit('taunt', { who: i }); });
+      if (this.phaseT >= len) this.f.forEach((f) => { f.taunt = false; });
+      if (this.phaseT >= len) { this.phase = 'fight'; this.phaseT = 0; this.emit('go'); }
     }
     if (live) this.tickClock();
     this.f.forEach((f, i) => f.step(live ? inputs[i] : emptyInput(), this.f[1 - i], this));
@@ -131,15 +133,20 @@ export class Fight {
   startFinisher(a, b, d) {
     this.phase = 'finisher'; this.phaseT = 0; const r = Math.hypot(b.p.x, b.p.z); if (r > 5.5) { b.p.x *= 5.5 / r; b.p.z *= 5.5 / r; }
     const from = { ...a.p }, ux = -b.dir.x, uz = -b.dir.z, gap = d.gap + a.def.radius * 0.5 + b.def.radius * 0.5; a.p = { x: b.p.x - ux * gap, y: 0, z: b.p.z - uz * gap }; b.p.y = 0;
-    for (const f of this.f) { f.v = { x: 0, y: 0, z: 0 }; f.grounded = true; f.prev = { ...f.p }; } a.face(b); b.face(a); a.set('finisher'); b.set('held'); this.fin = { who: a.index, t: 0, id: a.def.id, dir: { ...a.dir }, gap, done: false }; this.gifts = [];
+    for (const f of this.f) { f.v = { x: 0, y: 0, z: 0 }; f.grounded = true; f.prev = { ...f.p }; } a.face(b); b.face(a); a.set('finisher'); b.set('held'); this.fin = { who: a.index, t: 0, id: a.def.id, dir: { ...a.dir }, gap, pad: a.def.radius * 0.5 + b.def.radius * 0.5, base: { x: b.p.x, z: b.p.z }, done: false }; b.finPose = 'dazed'; this.gifts = [];
     for (const q of this.field.pillars) if (q.up && Math.hypot(q.x - b.p.x, q.z - b.p.z) < 4.6) this.field.smash(q);
     this.emit('blink', { who: a.index, from, to: { ...a.p } }); this.emit('finisher', { who: a.index, name: d.name });
   }
   stepFinisher() {
     const n = this.fin, d = FINISH[n.id], a = this.f[n.who], b = this.other(a), t = ++n.t; a.finT = t; for (const [at, cue] of d.cues) if (at === t) this.emit('cue', { who: a.index, cue, name: d.name, line: d.line });
-    if (d.hop) { const k = clamp((t - d.hop[0]) / (d.hop[1] - d.hop[0]), 0, 1); a.p.y = Math.sin(k * Math.PI) * d.hop[2]; a.grounded = a.p.y < 0.02; }
-    if (d.circle) { const k = clamp((t - d.circle[0]) / (d.circle[1] - d.circle[0]), 0, 1), w = Math.PI * 2 * d.circle[2] * k, c = Math.cos(w), s = Math.sin(w), x = n.dir.x * c - n.dir.z * s, z = n.dir.x * s + n.dir.z * c; a.p.x = b.p.x - x * n.gap; a.p.z = b.p.z - z * n.gap; a.p.y = Math.sin(k * Math.PI) * 0.7; a.dir = k > 0 && k < 1 ? { x: z, z: -x } : { ...n.dir }; if (k > 0 && k < 1) a.dir = { x: z * -1, z: x }; }
-    if (t < d.len) return; n.done = true; if (this.opts.endless) { this.phase = 'fight'; this.fin = null; b.hp = b.def.hp; a.p.y = 0; for (const f of this.f) { f.grounded = true; f.set('free'); } this.emit('finReset'); return; }
+    // The winner moves round the loser; the loser is thrown about along the line between them
+    let [gap, y, turn] = track(d.path, t); const [back, high] = track(d.fall, t), w = turn * Math.PI * 2; gap += n.pad;
+    // Cutting straight through: pass the middle instead of going round
+    const cut = d.through?.find(([p, q]) => t >= p && t < q); let side = { x: n.dir.x * Math.cos(w) - n.dir.z * Math.sin(w), z: n.dir.x * Math.sin(w) + n.dir.z * Math.cos(w) };
+    if (cut) { const k = (t - cut[0]) / (cut[1] - cut[0]), u = track(d.path, cut[0])[2] * Math.PI * 2; side = { x: n.dir.x * Math.cos(u) - n.dir.z * Math.sin(u), z: n.dir.x * Math.sin(u) + n.dir.z * Math.cos(u) }; gap *= 1 - 2 * k; }
+    b.p.x = n.base.x + n.dir.x * back; b.p.z = n.base.z + n.dir.z * back; b.p.y = high; b.finPose = stepAt(d.hurt, t)[1]; b.finAge = t - stepAt(d.hurt, t)[0];
+    a.p.x = n.base.x - side.x * gap; a.p.z = n.base.z - side.z * gap; a.p.y = y; a.grounded = y < 0.02; const s = d.faceOut && t > d.faceOut ? -1 : 1; if (!cut || gap > 0.5) a.dir = { x: side.x * (cut ? 1 : s), z: side.z * (cut ? 1 : s) };
+    if (t < d.len) return; n.done = true; if (this.opts.endless) { this.phase = 'fight'; this.fin = null; b.hp = b.def.hp; a.p.y = b.p.y = 0; b.finPose = null; for (const f of this.f) { f.grounded = true; f.set('free'); } this.emit('finReset'); return; }
     this.phase = 'fight'; this.settle(a, 'finisher');
   }
   // Ends the fight without disturbing whatever is left of the loser

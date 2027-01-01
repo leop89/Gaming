@@ -10,6 +10,7 @@
 - Special blasts and second forms: `src/specials.js`.
 - Finishers: rules and timing in `src/sim/finish.js`, looks in `src/gfx/finishers.js` and `src/gfx/props.js`.
 - Sounds: recipes in `src/audio/bank.js`. After changing one, run `node tools/balance.mjs` to level it.
+- Dialogue: every line is in `src/dialogue.js`, who says what when is in `src/talk.js`, recordings are in `src/audio/voice`. `tools/voices.py` records them again after a change.
 - `build-and-test` (`.bat` on Windows, `.sh` on Mac and Linux) tests, builds and opens the game. It needs Node.js, and esbuild (`npm install esbuild`) for the build step.
 - `npm run test:pages` replays the browser checks. It needs Playwright, and the two paths at the top of `test/shots.mjs` set for your computer.
 

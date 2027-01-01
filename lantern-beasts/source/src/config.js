@@ -82,5 +82,5 @@ export const SCORE = { win: 1000, health: 1.5, second: 12, combo: 40, perfect: 1
 
 export const DEFAULTS = {
   difficulty: 'easy', quality: 'high', fps: '60', fov: 46, camSpeed: 5, invert: false,
-  volume: 80, music: 60, shake: true, gifts: true, easy: true, look: 'anime', finishers: true, brutal: true, showFps: false,
+  volume: 80, music: 60, voice: 90, talk: true, shake: true, gifts: true, easy: true, look: 'anime', finishers: true, brutal: true, showFps: false,
 };

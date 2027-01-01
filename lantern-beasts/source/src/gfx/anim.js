@@ -1,5 +1,5 @@
 // Decides the pose of a fighter from what it is doing. Every pose is original, keyed by hand.
-import { MOVES, BEAM, TIMES } from '../config.js'; import { FINISH } from '../sim/finish.js';
+import { MOVES, BEAM, TIMES } from '../config.js'; import { FINISH, stepAt } from '../sim/finish.js';
 import { pose, blend, mixPose, PLEN, POSE } from './rig.js';
 import { smooth, clamp } from '../util.js';
 const G = { hL: [0.05, 0.05, 0.62], hR: [0.0, -0.08, 0.42], fL: [0.12, 0, 0.26, 0], fR: [0.16, 0, -0.3, 0], hip: [0, -0.1, 0], ch: [0.12, -0.42, 0], hipR: [0, -0.15, 0], hd: [-0.05, 0.5, 0] };
@@ -99,10 +99,17 @@ const DASH = {
   tallowmane: P({ root: [0.6, 0, 0], ch: [0.55, 0, 0], hd: [0.45, 0, 0], hL: [0.35, -0.4, -0.75], hR: [0.35, -0.4, -0.75], fL: [0.05, 0.1, 0.45, 0.2], fR: [0.05, 0.22, -0.6, 0.9] }), harrow: P({ root: [0.5, 0, 0], ch: [0.55, 0, 0], hd: [0.5, 0, 0], hL: [0.5, -0.7, 0.35], hR: [0.5, -0.7, 0.35], fL: [0.2, 0.05, 0.5, 0], fR: [0.2, 0.2, -0.5, 0.7], jaw: 0.6 }),
 };
 const WIN = { quillow: 'cheer', vesper: 'spread', brackjaw: 'proud', skirl: 'wave', tallowmane: 'snapDown', harrow: 'pullUp' };
-const POSEOF = (n) => X[n] || A[n];
+// More ways to be beaten
+X.kneel = P({ hip: [0, -0.52, 0], ch: [0.55, 0.1, 0.05], hd: [0.45, 0.1, 0], hipR: [0.1, 0, 0], hL: [0.15, -0.9, 0.3], hR: [0.2, -0.85, 0.25], fL: [0.12, 0, 0.3, 0], fR: [0.12, 0.02, -0.45, 1.2], jaw: 0.5 });
+X.hang = P({ hip: [0, 0, 0], ch: [-0.35, 0, 0], hd: [-0.6, 0.15, 0.1], hipR: [-0.1, 0, 0], hL: [0.5, -0.75, -0.25], hR: [0.5, -0.75, -0.25], fL: [0.08, 0.04, -0.15, 0.8], fR: [0.1, 0.1, -0.28, 0.9], jaw: 0.75 });
+X.crawl = P({ hip: [0, -0.56, -0.1], hipR: [0.9, 0, 0], ch: [0.35, 0, 0], hd: [-0.7, 0, 0], hL: [0.1, -0.35, 0.85], hR: [0.15, -0.75, 0.45], fL: [0.12, 0, -0.35, 1], fR: [0.12, 0, -0.75, 1], jaw: 0.5 });
+X.burning = P({ hL: [0.55, 0.75, 0.2], hR: [0.65, 0.6, 0.1], ch: [-0.3, 0, 0], hd: [-0.55, 0, 0], hip: [0, -0.1, 0], hipR: [0, 0, 0], fL: [0.18, 0, 0.1, 0], fR: [0.18, 0, -0.1, 0], jaw: 0.9 });
+X.stiff = P({ hL: [0.3, -0.5, 0.35], hR: [0.35, -0.3, 0.3], ch: [-0.12, 0.15, 0], hd: [-0.3, 0.1, 0], hip: [0, -0.06, 0], hipR: [0, 0, 0], fL: [0.14, 0, 0.1, 0], fR: [0.14, 0, -0.12, 0], jaw: 0.6 });
+X.squeezeA = P({ hL: [0.35, 0.1, 0.75], hR: [0.35, 0.1, 0.75], ch: [-0.1, 0, 0], hipR: [0, 0, 0], hip: [0, -0.08, 0] }); X.squeezeB = P({ hL: [-0.28, 0.05, 0.6], hR: [-0.28, 0.05, 0.6], ch: [0.3, 0, 0], hipR: [0, 0, 0], hip: [0, -0.18, 0.05], hd: [-0.25, 0, 0], jaw: 0.6 });
+const POSEOF = (n) => (n[1] === ':' ? STRIKES[n.slice(2)][n[0] === 'x' ? 1 : 0] : X[n] || A[n]);
 function finisherPose(out, f, t) {
   const L = FINISH[f.def.id].poses; let i = 0; while (i < L.length - 1 && L[i + 1][0] <= t) i++;
-  out.set(POSEOF(L[i][1])); if (f.def.id === 'vesper' && t > 20 && t < 150) out[POSE.ex[0]] += Math.sin(t * 0.9) * 0.7; if (L[i][1] === 'wave') out[POSE.hR[0]] += Math.sin(t * 0.22) * 0.22; return out;
+  out.set(POSEOF(L[i][1])); if (f.def.id === 'vesper') out[POSE.ex[0]] += Math.sin(t * 0.9) * 0.6; if (L[i][1] === 'x:round') out[POSE.root[0] + 1] = -0.35; return out;
 }
 const tmp = new Float32Array(PLEN);
 export const newView = () => ({ cur: S.slice(), vel: new Float32Array(PLEN), st: '', from: S.slice(), age: 0, sway: 0, lean: 0, lagX: 0 });
@@ -142,8 +149,9 @@ function target(f, time, spd) {
     case 'stun': { // snap to the blow, then sag; high, low and turning blows all read differently
       const v = (f.hitN || 0) % 4, base = v === 0 ? A.hitA : v === 1 ? A.hitB : v === 2 ? X.gut : X.turn, sag = clamp(f.t / 22, 0, 1); mixPose(o, base, STAND[f.def.id], sag * sag * 0.45); return [o, f.t < 5 ? 70 : 18]; }
     case 'dazed': o.set(X.dazed); o[POSE.hip[0]] += Math.sin(time * 2.3) * 0.09; o[POSE.ch[0] + 2] += Math.sin(time * 2.3 - 0.6) * 0.24; o[POSE.ch[0]] += Math.sin(time * 1.7) * 0.12; o[POSE.hd[0] + 2] += Math.sin(time * 2.3 - 1.3) * 0.38; o[POSE.hd[0]] += Math.cos(time * 2.3) * 0.2; o[POSE.fL[0] + 2] += Math.sin(time * 1.15) * 0.05; return [o, 9];
-    case 'held': o.set(f.calm ? X.bow : X.held); if (!f.calm) { o[POSE.hL[0] + 1] += Math.sin(time * 26) * 0.12; o[POSE.hR[0] + 1] += Math.cos(time * 24) * 0.12; } return [o, f.calm ? 7 : 22];
-    case 'finisher': return [finisherPose(o, f, f.finT || 0), 24]; case 'blink': return [A.blink, 40]; case 'win': o.set(POSEOF(f.calm ? 'bow' : WIN[f.def.id])); o[POSE.hip[0] + 1] += Math.sin(time * 2.4) * 0.012; o[POSE.ch[0]] += Math.sin(time * 2.4) * 0.03; if (f.def.id === 'skirl') o[POSE.hR[0]] += Math.sin(time * 9) * 0.2; return [o, 8];
+    case 'held': if (f.finPose && !f.calm) { const n = f.finPose, sh = n === 'burning' ? 0.3 : n === 'hang' ? 0.06 : n === 'stiff' ? 0 : 0.03; o.set(POSEOF(n)); if (n === 'dazed') o[POSE.ch[0] + 2] += Math.sin(time * 3) * 0.2; o[POSE.hL[0] + 1] += Math.sin(time * 27) * sh; o[POSE.hR[0] + 2] += Math.cos(time * 23) * sh; o[POSE.ch[0] + 1] += Math.sin(time * 19) * sh * 0.8; o[POSE.hd[0] + 2] += Math.sin(time * 16) * sh; return [o, f.finAge < 7 ? 62 : 24]; }
+      o.set(f.calm ? X.bow : X.held); if (!f.calm) { o[POSE.hL[0] + 1] += Math.sin(time * 26) * 0.12; o[POSE.hR[0] + 1] += Math.cos(time * 24) * 0.12; } return [o, f.calm ? 7 : 22];
+    case 'finisher': { finisherPose(o, f, f.finT || 0); const n = stepAt(FINISH[f.def.id].poses, f.finT || 0)[1]; return [o, n[0] === 'x' && n[1] === ':' ? 70 : /Down|B$/.test(n) ? 50 : 26]; } case 'blink': return [A.blink, 40]; case 'win': o.set(POSEOF(f.calm ? 'bow' : WIN[f.def.id])); o[POSE.hip[0] + 1] += Math.sin(time * 2.4) * 0.012; o[POSE.ch[0]] += Math.sin(time * 2.4) * 0.03; if (f.def.id === 'skirl') o[POSE.hR[0]] += Math.sin(time * 9) * 0.2; return [o, 8];
     case 'air': o.set(A.fly); o[POSE.root[0]] = -0.55 - clamp(f.t / 26, 0, 1) * 0.75 ; o[POSE.root[0] + 2] = Math.sin(f.t * 0.16) * 0.2; return [o, 24];
     case 'ko': return [f.grounded ? A.lie : A.fly, f.grounded ? 14 : 20]; case 'down': return [A.lie, 20]; case 'rise': return [f.t < 11 ? A.crouch : STAND[f.def.id], 13];
     case 'beam': return f.t < BEAM.charge ? [A.aim, 13] : f.t < BEAM.charge + BEAM.fire ? [A.fire, 45] : [S, 9];

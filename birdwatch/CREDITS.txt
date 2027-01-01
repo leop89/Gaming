@@ -1,0 +1,75 @@
+CREDITS AND LICENCES
+====================
+Engine      Unreal Engine 5.9, Epic Games. Used under the Unreal Engine EULA. Free for a game like this
+            until it has earned the revenue threshold in the EULA; check it before you sell the game.
+
+From Unreal Engine's bundled vegetation samples (Epic Games, Unreal Engine EULA)
+            Conifer twigs, needles and bark; broadleaf twigs, leaves and bark; plant leaves.
+
+From Quixel Megascans, already in your RAMPAGE project (Epic Games, for use in Unreal Engine projects)
+            Wooden Planks (tixjedrbw), Rust (tj1jfgkg), Brushed Metal (shkafchc), Painted Metal (vdpncdn), Wooden Chair
+            (ukikdggbw), Wooden Pallet (texcdfcda), Plastic Drum (uiujbcxva), Oil Containers (tlzkdilva),
+            Cable Reel (uldhdhdva), Electrical Box (tdgecegda). Mossy Rock (ulldfii) was copied but is not shown.
+
+From Epic Games' City Sample, already in your RAMPAGE project (for Unreal Engine projects only)
+            The ranger's pickup and two bare maple trees, given new materials. The driver himself: body, face, clothes, and
+            the movements of driving and climbing out. His hat and hair were made for this game.
+
+Typeface    Roboto, by Christian Robertson, Apache License 2.0 (ships with Unreal Engine).
+
+Made for this game, nothing to license
+            All four cryptids, five of the twenty kinds of bird, the cabin, hide, mast, gate, revolver, flare gun and most items;
+            walnut and feather textures; reeds.
+
+Tools used to make them: Blender, NumPy, SciPy, scikit-image, Pillow.
+Nothing was bought.
+
+Free models downloaded to your computer with your permission
+            Shotgun: "Remington Pump-Action Shotgun" by Gintoki1234, licence CC BY 4.0
+            (https://creativecommons.org/licenses/by/4.0/), from https://gintoki1234.itch.io/remington-pump-action-shotgun
+            Changed: cut into gun and pump, metal darkened, pictures made smaller.
+            Fifteen of the small birds: "Eurasian Robin (free download)" by Nestaeric, licence CC BY 4.0
+            (https://creativecommons.org/licenses/by/4.0/), from
+            https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57
+            Changed: reshaped and repainted as fifteen North American kinds, new feather texture, simpler skeleton.
+            Bolt rifle, 1911, Desert Eagle, lever rifle, M14, AK-47 and MP5: from the Classic Weapons Pack by Stein Games, licence CC0,
+            no conditions. Moving parts made separate, sights added to the bolt rifle. The names belong to their makers.
+            Poly Haven (https://polyhaven.com), licence CC0, no conditions: Camera 01 (maker's names painted out),
+            Fir Tree 01, Fir Sapling Medium, Fern 02, Grass Medium 01, Tree Stump 01, Dead Tree Trunk, Pine Roots,
+            Dry Branches Medium 01, Rock Moss Set 01 and 02, Barrel Stove, Wooden Table 01, Painted Wooden Cabinet, Portable
+            Generator, Vintage Radio Transceiver, Wooden Picnic Table, Stone Fire Pit, Old Military Crate, Wooden Barrels 01,
+            Wooden Stool 01, Book Encyclopedia Set 01, Lantern 01, Pot Enamel 01, Metal Toolbox, Clipboard, Wall Clock, Wooden Axe
+            03, Rubber Boots, Medical Box, Ammo Box, Metal Jerrycan Green, Vintage Binocular, Modified Thermos, Wooden Crate 01,
+            Vintage Suitcase, and the surfaces Forest Leaves 04, Forest Ground 04, Pine Bark.
+
+From Frostscape, in your own Fab library (seller's name still to be filled in from its Fab page; used under the licence you hold)
+            Some hemlock trees, shrubs and ferns, needle floor and moss textures. The snow was removed and the game uses its own wind and moss.
+
+From Epic Games' MetaHuman template and City Sample crowd (Unreal Engine EULA / Epic Content licence, for Unreal Engine projects only)
+            Body and head anatomy, skin colour, pore and crease maps, teeth: reshaped into the four cryptids and your own hands.
+
+SOUNDS: every one is now cut and mixed from real recordings (Tools\gen\record.py says which)
+US National Park Service, public domain (https://www.nps.gov, Rocky Mountain and Yellowstone sound libraries, Natural Sounds gallery)
+            Robin, chickadee, bluebird, junco, crow, tanager, song sparrow, red-winged blackbird, meadowlark, barn swallow, mallard,
+            woodpecker; forest by day, dawn chorus, wind, crickets, frogs, coyotes, thunder; elk, wolf and raven inside the cryptids.
+            Three birds are stand-ins, because no free recording was found: the goldfinch is a pine siskin, the oriole a
+            black-headed grosbeak, and the great horned owl is a spotted owl lowered and put in the right rhythm.
+Wikimedia Commons, public domain (https://commons.wikimedia.org)
+            Northern Cardinal, Blue Jay, Cedar Waxwing, Indigo Bunting, Great Blue Heron: G. McGrane. A second Indigo Bunting: author
+            not named. Rain and thunder: ezwa.
+CC0, no conditions, from https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds
+            Steps, doors, wood, metal, chains, paper, engines, rain, the cello and the music's pads: rubberduck, Kenney (kenney.nl),
+            Ben Burnes (Abstraction), Team Forbidden (Warfork), NazdyNate and others named in that collection.
+Cryptid voices, licence CC0, from https://opengameart.org
+            "Bear Growls" (AntumDeluge, from US Fish & Wildlife Service recordings), "80 CC0 creature SFX #2" (rubberduck),
+            "Monster Sound Effects 2" (Ogrebane), "CC0 Deep Monster Roar" (trazzz123).
+Gunshots and reloads
+            From audio.zip, which you supplied and described as a free sound pack. The file names no author or licence:
+            find its page before you sell or publish the game.
+Spoken voices (ranger, Hale, the driver, the Wendigo)
+            Made with Kokoro 82M by hexgrad, Apache License 2.0. Nobody's real voice.
+Three sounds are still generated: the ringing in your ears, the camera's focus beep and a low thump under some blasts.
+
+Streaming to a friend
+            Pixel Streaming server and web player, Epic Games, MIT licence (Stream\EPIC_LICENSE.md).
+            Node.js, OpenJS Foundation, MIT licence. Copied from your RAMPAGE project.

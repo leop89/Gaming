@@ -1,0 +1,41 @@
+"""Bigfoot's fur: undercoat, matted main coat, loose hairs, and the stubble that carries the coat into the bare skin."""
+from scans import *
+def grow(c, b, V, N, bare, custom=None):
+    n = c.noise; U = b.U; G = b.G; F = b.F; A = neighbours(F, len(V)); deg = np.asarray(A.sum(1)).ravel().clip(1); block = np.maximum(bare, b.ins[:, 0]); near = block.copy()
+    for _ in range(16): near = np.maximum(near, (A@near)/deg)
+    arm = gsum(b, 'upperarm', 'lowerarm').clip(0, 1); fore = gsum(b, 'lowerarm').clip(0, 1)
+    for _ in range(45): fore = (A@fore)/deg
+    fore = b.weld(fore[:, None])[:, 0]; hand = gsum(b, 'hand', *FING).clip(0, 1); foot = gsum(b, 'foot', 'ball').clip(0, 1); lg = gsum(b, 'thigh', 'calf').clip(0, 1); hd = b.head.astype(float); vt = cKDTree(V); fa = np.linalg.norm(np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]), axis=1)
+    X, Y, Z = V.T; back = sm(.05, -.45, N[:, 0]); front = sm(.2, .7, N[:, 0]); trunk = (1-arm-hand-foot-lg).clip(0, 1)*(1-hd)
+    # which way it lies
+    D = np.tile([-.12, 0, -1.], (len(V), 1)); D[:, 1] += -np.sign(Y)*.16*back*trunk+np.sign(Y)*.10*front*trunk; m = np.sign(Y)
+    D = D*(1-fore)[:, None]+np.c_[-.80+0*X, m*.12, -.62+0*X]*fore[:, None]; D = np.where(hand[:, None] > .4, np.c_[.10+0*X, m*.1, -1+0*X], D); D = np.where(foot[:, None] > .4, np.c_[.9+0*X, 0*X, -.5+0*X], D)
+    top = hd*sm(1.500, 1.512, U[:, 2]); ck = hd*(1-top); D = np.where(top[:, None] > .5, np.c_[-1+0*X, m*(.10+1.6*np.abs(Y)), -.10+0*X], D); D = np.where(ck[:, None] > .5, np.c_[-.62+0*X, m*.42, -.95+0*X], D); chin = hd*sm(1.418, 1.405, U[:, 2]); D = np.where(chin[:, None] > .5, np.c_[-.10+0*X, m*.1, -1+0*X], D)
+    D += .22*np.stack([n(V+7*i, 5) for i in range(3)], 1); D = b.weld(D)
+    # how long it is
+    L = np.interp(Z, [.05, .25, .7, 1.05, 1.3, 1.6, 1.85, 2.05, 2.25], [.05, .115, .110, .115, .100, .105, .135, .185, .200]); L = L*(1-.42*front*trunk*sm(1.9, 1.7, Z)); L = L*(1-arm)+arm*np.interp(Z, [.9, 1.05, 1.3, 1.5, 1.8, 2.05], [.07, .155, .205, .185, .150, .175]); L = np.where(hand > .4, .030, L); L = np.where(foot > .4, .045, L)
+    L = np.where(hd > 0, np.interp(U[:, 0], [-.09, -.02, .04, .085, .11], [.115, .070, .042, .022, .011])+.085*sm(1.452, 1.40, U[:, 2])*sm(.085, .035, U[:, 0])+.030*chin, L); L *= np.interp(near, [0, .15, .5, .85, 1], [1, .92, .62, .34, .20])*(1-.62*b.ch)*(1+.26*n(V, 6)).clip(.6, 1.5)
+    # what colour: near black at the root, umber, rust on the forearms and flanks, silver over the back and shoulders
+    base = np.array([.0270, .0165, .0102]); rust = np.array([.0560, .0270, .0125]); silver = np.array([.105, .098, .088]); k = (.30+.45*fore+.25*lg+.35*n(V, 2.3)+.2*n(V, 9)).clip(0, 1); T = base*(1-k)[:, None]+rust*k[:, None]; sv = back*trunk*sm(1.30, 1.62, Z)*(1-.8*sm(2.06, 2.2, Z))*(.62+.55*n(V, 4)+.35*n(V, 13)).clip(0, 1)+.45*hd*sm(1.430, 1.408, U[:, 2])*(.5+n(U, 90)).clip(0, 1)*sm(.04, .08, U[:, 0]); T = T*(1-sv.clip(0, .9))[:, None]+silver*sv.clip(0, .9)[:, None]
+    T *= (1-.25*sm(.5, .1, Z))[:, None]
+    g = np.random.default_rng(3); open_ = np.where((block > .60) | (Z < .035), 0, 1.)*(1-.90*b.ch**.7)
+    def layer(count, thick, ln, wid, lift, cells, clump, pull, droop, rnd, K, tip, sub=.004, tone=1., limit=1.):
+        fw = fa*(thick*open_)[F].mean(1); f = F[g.choice(len(F), count, p=fw/fw.sum())]; u = g.uniform(size=(count, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1-u, u); w = np.c_[1-u.sum(1), u]; mix = lambda q: (q[f]*w.reshape(count, 3, *([1]*(q.ndim-1)))).sum(1)
+        P = mix(V); Nn = mix(N); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True)+1e-9; W = c.norm4(mix(c.W)); l = mix(L)*ln*g.uniform(.70, 1.25, count); d = mix(D); d /= np.linalg.norm(d, axis=1, keepdims=True); d = d+g.normal(0, rnd, (count, 3)); d -= Nn*(d*Nn).sum(1, keepdims=True)*.94; d /= np.linalg.norm(d, axis=1, keepdims=True)+1e-9; h = mix(hd); lf = lift*g.uniform(.4, 1.5, count)*(1-.35*h)
+        dr = np.array([0, 0, -1.])*(droop*(l/.12).clip(.2, 1.6))[:, None]; end = lambda P, d, Nn, l, lf, dr: P+(d+Nn*lf[:, None]+dr)*l[:, None]/np.linalg.norm(d+Nn*lf[:, None]+dr, axis=1, keepdims=True); tp = end(P, d, Nn, l, lf, dr); ct = np.ones(count); hue = np.zeros(count)
+        for cl, pl in zip(clump, pull):  # big locks first, then the small points they split into
+            ci = g.choice(count, max(8, min(count, int(fa.sum()/2/cl**2*1.2))), replace=False); _, q = cKDTree(P[ci]).query(P); same = (Nn*Nn[ci][q]).sum(1) > .35; pk = (g.uniform(.5, 1., count)*pl*same)[:, None]; tp = tp*(1-pk)+tp[ci][q]*pk; ct *= g.uniform(.80, 1.24, len(ci))[q]; hue += g.normal(0, .35, len(ci))[q]
+        S = tp-P; ls = np.linalg.norm(S, axis=1, keepdims=True); S *= np.minimum(1, l[:, None]*1.15/ls); sd = np.cross(Nn, S); sd /= np.linalg.norm(sd, axis=1, keepdims=True)+1e-9; up = np.cross(S/(np.linalg.norm(S, axis=1, keepdims=True)+1e-9), sd); ro = g.normal(0, .62, count)[:, None]; sd = sd*np.cos(ro)+up*np.sin(ro); wd = wid*np.interp(l, [.01, .04, .10, .20], [.30, .55, .95, 1.25])*g.uniform(.7, 1.35, count)
+        t = np.linspace(0, 1, K)[None, :, None]; q = l[:, None, None]; arch = Nn[:, None]*q*(.20*lf/ max(lift, 1e-3)*.9+.10)[:, None, None]*np.sin(t*np.pi)*(1-.45*t); ph = g.uniform(0, 6.28, (count, 1, 1)); wave = sd[:, None]*q*.045*np.sin(t*4.6+ph)*t; tw = g.normal(0, .5, (count, 1, 1))*t; C0 = P[:, None]-Nn[:, None]*sub+S[:, None]*t+arch+wave
+        e = np.array([-.5, .5])[None, None, :, None]; sw = sd[:, None]*np.cos(tw)+up[:, None]*np.sin(tw); Q = C0[:, :, None]+sw[:, :, None]*e*(wd[:, None, None, None]*(1-.10*t[..., None])); cell = np.array(cells)[g.integers(0, len(cells), count)]; UV = np.empty((count, K, 2, 2)); flip = g.integers(0, 2, count)[:, None, None]; ex = np.array([.02, .98])[None, None]; UV[..., 0] = (cell[:, None, None]+np.where(flip, 1-ex, ex))/8; UV[..., 1] = 1-t*.955
+        col = mix(T)*(ct*g.uniform(.84, 1.18, count)*tone)[:, None]*(1+hue.clip(-1, 1)[:, None]*np.array([.14, .02, -.09])); C1 = (col[:, None, None]*(1-t[..., None]**1.6)+col[:, None, None]*np.array(tip)*t[..., None]**1.6)*np.interp(t[..., None], [0, .25, .6, 1], [.28, .58, 1., 1.12]); C1 = np.broadcast_to(C1, (count, K, 2, 3))
+        nr = Nn[:, None, None]*1.+sw[:, :, None]*e*1.5; nr = nr/np.linalg.norm(nr, axis=-1, keepdims=True); nr = np.broadcast_to(nr, Q.shape); o = np.arange(count)[:, None, None]*2*K; r = np.arange(K-1)[None, :, None]*2; Fq = np.concatenate([np.concatenate([o+r, o+r+3, o+r+1], -1).reshape(-1, 3), np.concatenate([o+r, o+r+2, o+r+3], -1).reshape(-1, 3)]); c.normals = getattr(c, 'normals', None) or {}; c.normals[len(c.parts)] = nr.reshape(-1, 3); c.parts.append(('FurApe', Q.reshape(-1, 3), Fq, C1.reshape(-1, 3), np.repeat(W, 2*K, 0), UV.reshape(-1, 2)))
+    if custom:
+        D, L, T, open_, near, todo = custom(D, N, near); [layer(*q) for q in todo]; return
+    face = 1+3.2*hd+.9*hand; long_ = 1+.5*sm(1.8, 2.05, Z)+.5*fore; edge = np.clip(near*1.6, 0, 1); T1 = (1.55, 1.38, 1.22)
+    layer(22000, face, .62, .034, .22, (6,), (.05,), (.25,), .10, .22, 3, (1., 1., 1.), .003, .72)
+    layer(43000, (1+1.4*hd+.9*hand)*long_, 1., .0265, .34, (0, 0, 1, 1, 2, 5), (.075, .026), (.38, .62), .30, .16, 6, T1)
+    layer(14000, face*long_, 1.20, .024, .62, (3, 4, 5, 3), (.05,), (.12,), .22, .34, 8, (1.75, 1.5, 1.3), .003, 1.12)
+    layer(17000, hd*sm(.80, .35, near), 1.35, .0150, .17, (0, 1, 2, 5), (.022,), (.22,), .06, .13, 5, (1.45, 1.3, 1.18), .002, 1.04)  # fine hair combed back over the scalp and cheeks, lying across the locks beneath
+    # stubble: runs out over the brow, cheeks, lip, chest and knuckles until only skin is left
+    fz = (b.head*np.clip(1.15-2.3*np.exp(-(((U-[.125, 0, 1.452])/[.05, .030, .016])**2).sum(1))-2.*hollow(U, (.09, .031, 1.4935), (.05, .015, .012)), 0, 1)*1.6+.50*b.ch+.8*np.clip(hand-bare, 0, 1)+.10*(hand > .5)*(N[:, 1]*np.sign(Y) > .2))*np.maximum(sm(.06, .5, near), b.ch); open_ = np.where((b.ins[:, 0] > 0) | (Z < .035), 0, 1.); L = np.where(b.head, .0105+.010*sm(1.44, 1.40, U[:, 2])+.012*sm(.09, .05, U[:, 0]), np.where(b.ch > .2, .034, .016)); T = np.where(b.head[:, None], np.array([.022, .016, .012]), np.array([.026, .017, .011])); layer(15000, fz, 1., .0100, .30, (3, 4, 4), (.02,), (.10,), .10, .26, 3, (1.5, 1.4, 1.3), .0012)

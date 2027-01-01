@@ -1,0 +1,21 @@
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+UseTab: ForIndentation
+IndentWidth: 4
+TabWidth: 4
+ColumnLimit: 130
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortLambdasOnASingleLine: All
+PointerAlignment: Left
+SortIncludes: Never
+AccessModifierOffset: -4
+NamespaceIndentation: None
+SeparateDefinitionBlocks: Always
+StatementMacros: [UPROPERTY, UFUNCTION, GENERATED_BODY]
+MaxEmptyLinesToKeep: 1

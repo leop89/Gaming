@@ -6,3 +6,7 @@ Browser games, playable at https://leop89.github.io/Gaming/
 - **Lantern Beasts** - `lantern-beasts/` (credits in `lantern-beasts/CREDITS.txt`, code and tests in `lantern-beasts/source/`)
 - **MECHA KAIJU** - `mecha-kaiju/` (credits in `mecha-kaiju/CREDITS.txt`, code, tests and Blender scripts in `mecha-kaiju/source/`)
 - **Wickfen** - `wickfen/` (credits in `wickfen/CREDITS.txt`, code and tests in `wickfen/source/`)
+
+Windows games, code only:
+
+- **Birdwatch** - `birdwatch/` (pictures and credits there, code in `birdwatch/source/`; the finished game is not included)

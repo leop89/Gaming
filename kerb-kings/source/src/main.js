@@ -56,10 +56,14 @@ class Game {
   }
   loop(t) {
     const cap = this.save.settings.fps; if (cap && t - this.lastT < 1000 / cap - 1.5) return; const dt = Math.min(0.1, (t - this.lastT) / 1000); this.lastT = t; if (dt <= 0) return; this.fpsN = (this.fpsN || 0) + 1; this.fpsT = (this.fpsT || 0) + dt; if (this.fpsT > 0.5) { if (this.save.settings.counter) this.hud.e.fps.textContent = `${Math.round(this.fpsN / this.fpsT)} frames a second`; this.fpsN = this.fpsT = 0; }
-    if (this.mode === 'race' && !document.hidden) this.ease(dt, cap); this.frame(dt); this.music.tick();
+    if (this.mode === 'race' && !document.hidden) this.ease(cap); this.frame(dt); this.music.tick();
   }
-  // If the computer can't keep up, draw fewer pixels instead of stuttering.
-  ease(dt, cap) { this.slowN = (this.slowN || 0) + 1; this.slowT = (this.slowT || 0) + dt; if (this.slowT < 1.5) return; const rate = this.slowN / this.slowT; this.slowN = this.slowT = 0; if (rate < (cap === 30 ? 26 : 50) && this.q.scale > 0.5) { this.q.scale = Math.max(0.5, this.q.scale * 0.85); this.q.detail -= 25; this.resize(); } }
+  // If the computer can't keep up, draw fewer pixels. A browser that is only limiting the page is left alone, and a change that didn't help is undone.
+  ease(cap) {
+    const now = performance.now(), e = (this.pace ||= { t: now, n: 0, low: 0 }); e.n++; if (now - e.t < 1500) return; const rate = e.n * 1000 / (now - e.t); e.t = now; e.n = 0; if (rate < 12 || e.stop) { e.low = 0; return; }
+    if (e.was) { if (rate < e.was * 1.08) { this.q.scale = e.scale; this.resize(); e.stop = true; } e.was = 0; e.low = 0; return; }
+    e.low = rate < (cap === 30 ? 26 : 48) ? e.low + 1 : 0; if (e.low < 2 || this.q.scale <= 0.5) return; e.was = rate; e.scale = this.q.scale; this.q.scale = Math.max(0.5, this.q.scale * 0.8); this.q.detail -= 25; this.resize();
+  }
   frame(dt) {
     if (this.mode === 'lost') return; const live = this.mode !== 'pause', inp = this.input.read(); if (inp.pause && this.mode === 'race') return this.pause(); let step = 0;
     if (live) { this.time += dt; if (this.freeze > 0) this.freeze -= dt; else { const want = this.slowFor > 0 ? 0.42 : 1; this.slowFor -= dt; this.scale += (want - this.scale) * Math.min(1, dt * (want < 1 ? 16 : 7)); step = dt * this.scale; } }

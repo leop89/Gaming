@@ -1,0 +1,74 @@
+// Starts everything and moves between menu, driver choice, race and results.
+import * as THREE from 'three';
+import { Race, theTrack } from './sim/race.js';
+import { DT } from './tune.js';
+import { ROSTER, byId } from './sim/roster.js';
+import { Save } from './save.js';
+import { Input } from './input.js';
+import { Sound } from './audio/engine.js';
+import { Music } from './audio/music.js';
+import { buildWorld, QUALITY } from './view/world.js';
+import { Post } from './view/post.js';
+import { CarView } from './view/carview.js';
+import { Props } from './view/props.js';
+import { Effects } from './view/effects.js';
+import { Director } from './view/camera.js';
+import { portraits } from './view/faces.js';
+import { Menus } from './ui/menus.js';
+import { Hud } from './ui/hud.js';
+import { hear, teach } from './moments.js';
+let store = null; try { store = window.localStorage; } catch { store = null; }
+
+class Game {
+  constructor() {
+    this.save = new Save(store); this.track = theTrack(); this.input = new Input(window); this.sound = new Sound(); this.music = new Music(this.sound); this.faces = {}; this.views = []; this.mode = 'load'; this.time = 0; this.acc = 0; this.scale = 1; this.freeze = 0; this.slowFor = 0; this.driver = byId[this.save.records.driver] ? this.save.records.driver : 'zizi';
+    const ui = document.getElementById('ui'); this.hud = new Hud(ui, this); this.menus = new Menus(ui, this); this.phone = false; this.input.onKey = (e) => this.key(e); addEventListener('resize', () => this.resize()); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'race') this.pause(); this.sound.ctx?.suspend(); } else this.sound.ctx?.resume(); }); addEventListener('pointerdown', () => { if (this.mode === 'intro') this.skip = true; });
+  }
+  async load() {
+    const s = this.save.settings; this.q = { ...QUALITY[s.quality] }; const canvas = document.getElementById('view'); let r; try { r = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false }); } catch { throw new Error('Your browser could not start 3D graphics. Try Chrome or Edge, and check that hardware acceleration is on.'); }
+    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false; this.r = r; canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.mode = 'lost'; this.menus.error('The graphics card stopped for a moment.'); });
+    await Promise.all([600, 800, 900].map((w) => document.fonts.load(`${w > 600 ? 'italic ' : ''}${w} 20px "Barlow Condensed"`))); this.world = await buildWorld(r, this.track, this.q, (p, w) => { document.querySelector('#bar i').style.transform = `scaleX(${p})`; document.querySelector('#load p').textContent = w; });
+    this.models = { cars: this.world.cars, folk: this.world.folk, world: this.world.world }; this.scene = this.world.scene; this.post = new Post(r, this.q); this.props = new Props(this.scene, this.models, this.track); this.fx = new Effects(this.scene); this.dir = new Director(this.track, s); this.faces = portraits(r, this.models, this.scene.environment); this.change('sound', s.sound); this.change('steer', s.steer); this.demo(); this.resize(); r.compile(this.scene, this.dir.cam); this.frame(0.016);
+    document.querySelector('#bar i').style.transform = 'scaleX(1)'; const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 520); this.menus.start(); this.lastT = performance.now(); this.r.setAnimationLoop((t) => this.loop(t));
+  }
+  resize() { if (!this.post) return; const k = Math.min(devicePixelRatio || 1, this.phone ? 1.5 : 2) * this.q.scale, cap = Math.min(1, 2560 / (innerWidth * k)), w = Math.max(320, Math.round(innerWidth * k * cap)), h = Math.max(180, Math.round(innerHeight * k * cap)); this.r.setSize(w, h, false); this.post.size(w, h); this.dir.cam.aspect = innerWidth / innerHeight; this.dir.cam.updateProjectionMatrix(); }
+  chooseDevice(d) { this.phone = d === 'phone'; document.body.classList.toggle('phone', this.phone); this.input.touch.on = this.phone; const first = !this.save.settings.device; this.save.set('device', d); if (this.phone) { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } this.resize(); this.music.play(0); if (first && this.phone && this.save.settings.quality === 'high') this.change('quality', 'low'); this.menus.main(); }
+  change(k, v) {
+    const s = this.save.settings, old = s[k]; v = this.save.set(k, v); if (this.dir) this.dir.set = this.save.settings; if (k === 'music' || k === 'sound') this.sound.levels(this.save.settings.music, this.save.settings.sound); if (k === 'steer') this.input.sens = v; if (k === 'counter') this.hud.e.fps.classList.toggle('hide', !v); if (k === 'quality' && v !== old) this.reload();
+  }
+  reload() { const u = new URL(location.href); document.getElementById('ui').style.opacity = 0; setTimeout(() => location.replace(u.pathname), 60); }
+  resetSettings() { const q = this.save.settings.quality; this.save.reset(); const s = this.save.settings; for (const k of ['sound', 'steer', 'counter']) this.change(k, s[k]); if (q !== s.quality) this.reload(); }
+  clear() { for (const v of this.views) v.free(); this.views = []; this.props?.clear(); this.fx?.clear(); }
+  stage(race) { this.clear(); this.race = race; this.views = race.cars.map((c) => new CarView(c, this.models, this.scene, this.q.far3d)); this.view = this.views[race.cars.indexOf(race.focus)]; this.acc = 0; this.freeze = 0; this.slowFor = 0; this.scale = 1; }
+  demo() { this.stage(new Race({ player: this.driver, level: 'hard', seed: (Math.random() * 1e6) | 0, demo: true, laps: 99 })); this.race.time = -0.5; for (let i = 0; i < 420; i++) this.race.update(); this.race.drain(); this.views.forEach((v) => { v.snap(); v.snap(); }); this.mode = 'menu'; this.dir.cut('side'); this.dir.spot = null; this.hud.show(false); this.sound.hush(); }
+  toMenu() { this.demo(); this.menus.main(); this.music.play(0, !this.music.on || this.music.bpm !== 152); }
+  pick(trial) { this.trial = trial; if (this.mode !== 'pick') { this.mode = 'pick'; this.hud.show(false); this.sound.hush(); } if (!this.music.on) this.music.play(0); this.menus.pick(trial, this.driver); }
+  preview(id) { this.driver = id; this.save.records.driver = id; this.save.write(); const r = new Race({ player: id, solo: true, seed: 3 }), c = r.human; this.stage(r); c.place(this.track.start - 46, -1); this.view.snap(); this.view.snap(); this.dir.cut('show'); this.dir.offset = this.phone ? [-1.25, -0.3] : innerWidth < 1100 ? [-0.9, -0.3] : [-0.95, -0.62]; this.dir.wide = innerWidth / innerHeight < 1.5; }
+  startRace({ trial } = {}) { this.trial = trial ?? this.trial; const s = this.save.settings; this.menus.show(null); this.stage(new Race({ player: this.driver, level: s.level, laps: s.laps, seed: (Math.random() * 1e9) | 0, solo: this.trial })); this.hud.reset(this.race); this.hud.show(true); this.sound.start(); this.sound.setCars(this.trial ? 1 : 4); this.input.clear(); this.input.active = true; this.ended = 0; this.skip = false; this.dir.offset = null; this.music.stop(); if (this.sawIntro) this.grid(); else { this.sawIntro = true; this.mode = 'intro'; this.dir.cut('intro'); this.hud.intro(true); } }
+  grid() { this.mode = 'race'; this.hud.intro(false); this.dir.cut('chase'); this.input.clear(); this.hud.teach('go', this.phone ? 'The car drives by itself. Slide your left thumb to steer' : 'Hold <kbd>W</kbd> to drive, <kbd>A</kbd> <kbd>D</kbd> to steer', 6); }
+  restart() { this.startRace({}); }
+  pause() { if (this.mode !== 'race' || this.race.over) return; this.mode = 'pause'; this.sound.hush(); this.input.clear(); this.input.active = false; const c = this.race.human; this.hud.show(false); this.menus.pause(`Lap ${Math.max(1, c.lap)} of ${this.race.laps}${this.trial ? '' : `, place ${c.rank} of ${this.race.cars.length}`}`); }
+  resume() { this.menus.show(null); this.mode = 'race'; this.hud.show(true); this.input.clear(); this.input.active = true; this.lastT = performance.now(); }
+  finish() { this.dir.offset = this.phone ? null : [-1.9, 0]; const r = this.race, c = r.human, best = Math.min(...c.laps), broke = this.save.finish({ mode: this.trial ? 'trial' : r.level, laps: r.laps, time: c.done, best, place: c.finish }); this.mode = 'end'; this.hud.show(false); this.input.active = false; this.menus.end({ rows: r.results(), me: c, time: c.done, best, broke, trial: this.trial }); }
+  key(e) {
+    if (this.mode === 'intro') { this.skip = true; return true; } if (e.code === 'Escape' || e.code === 'KeyP') { if (this.mode === 'race') this.pause(); else if (this.menus.back) { this.sound.play('back'); this.menus.back(); } return true; }
+    if (this.mode === 'race' || !this.menus.page || e.target?.type === 'range') return false; const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (d) { this.menus.move(d); return true; } return false;
+  }
+  loop(t) {
+    const cap = this.save.settings.fps; if (cap && t - this.lastT < 1000 / cap - 1.5) return; const dt = Math.min(0.1, (t - this.lastT) / 1000); this.lastT = t; if (dt <= 0) return; this.fpsN = (this.fpsN || 0) + 1; this.fpsT = (this.fpsT || 0) + dt; if (this.fpsT > 0.5) { if (this.save.settings.counter) this.hud.e.fps.textContent = `${Math.round(this.fpsN / this.fpsT)} frames a second`; this.fpsN = this.fpsT = 0; }
+    if (this.mode === 'race' && !document.hidden) this.ease(dt, cap); this.frame(dt); this.music.tick();
+  }
+  // If the computer can't keep up, draw fewer pixels instead of stuttering.
+  ease(dt, cap) { this.slowN = (this.slowN || 0) + 1; this.slowT = (this.slowT || 0) + dt; if (this.slowT < 1.5) return; const rate = this.slowN / this.slowT; this.slowN = this.slowT = 0; if (rate < (cap === 30 ? 26 : 50) && this.q.scale > 0.5) { this.q.scale = Math.max(0.5, this.q.scale * 0.85); this.q.detail -= 25; this.resize(); } }
+  frame(dt) {
+    if (this.mode === 'lost') return; const live = this.mode !== 'pause', inp = this.input.read(); if (inp.pause && this.mode === 'race') return this.pause(); let step = 0;
+    if (live) { this.time += dt; if (this.freeze > 0) this.freeze -= dt; else { const want = this.slowFor > 0 ? 0.42 : 1; this.slowFor -= dt; this.scale += (want - this.scale) * Math.min(1, dt * (want < 1 ? 16 : 7)); step = dt * this.scale; } }
+    if (this.mode !== 'pick' && this.mode !== 'intro') { this.acc += step; let n = 0; while (this.acc >= DT && n++ < 7) { this.acc -= DT; this.advance(inp); inp.item = false; } if (n >= 7) this.acc = 0; }
+    if (this.mode === 'intro') { if (this.dir.introDone || this.skip) { this.dir.introDone = false; this.grid(); } }
+    const a = this.acc / DT; for (const v of this.views) v.draw(a, step || 1e-4, this.time); this.dir.update(this.view, live ? dt : 0, this.mode === 'race' && inp.back); const cam = this.dir.cam; for (const v of this.views) v.detail(cam.position); this.view && this.world.sun.follow(this.mode === 'intro' ? cam.position : this.focusPoint(cam)); this.world.update(this.time, cam); this.props.sync(this.race, this.time, step); this.fx.drive(this.views, step, cam.position); this.fx.sparks.update(step);
+    if (this.mode === 'race') { this.hud.update(this.race, this.race.human, dt); this.sound.drive(this.race, this.race.human, cam, dt); if (this.race.over && (this.ended += dt) > 3.2) this.finish(); } const u = this.post.last.uniforms; u.speed.value = this.dir.speed; u.punch.value = this.dir.punch; u.time.value = this.time; this.r.info.reset(); this.post.render(this.scene, cam);
+  }
+  focusPoint(cam) { const a = this.view.at, f = this.dir.mode === 'chase' ? 9 : 0; return new THREE.Vector3(a.x + Math.sin(a.yaw) * f, a.y, a.z + Math.cos(a.yaw) * f); }
+  advance(inp) { const r = this.race; r.update(this.mode === 'race' ? inp : null); for (const v of this.views) v.snap(); for (const e of r.drain()) { const v = e.car ? this.views[r.cars.indexOf(e.car)] : null; this.fx.event(e, v); if (this.mode === 'race') hear(this, e, v); } if (this.mode === 'race') teach(this); }
+}
+const game = window.game = new Game(); game.load().catch((e) => { console.error(e); document.getElementById('load')?.remove(); game.menus.error(e.message?.length < 160 ? e.message : 'Something went wrong while loading.'); });

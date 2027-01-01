@@ -1,0 +1,11 @@
+// Plays the finished build in a real browser, step by step, and takes pictures. node test/shoot.mjs outdir [phone]
+import { chromium } from 'playwright-core'; import { serve } from '../tools/serve.mjs'; import fs from 'fs';
+export async function open({ phone = false, w = phone ? 844 : 1280, h = phone ? 390 : 720, quality = 'high', settings = {} } = {}) {
+  const s = await serve(), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, deviceScaleFactor: 1 }), p = await c.newPage(), errors = [];
+  p.on('pageerror', (e) => errors.push(e.stack.slice(0, 500))); p.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|GroupMarker/.test(m.text()))) errors.push(m.text().slice(0, 500)); }); await p.addInitScript((v) => { if (!localStorage.getItem('kerb-kings-1')) localStorage.setItem('kerb-kings-1', JSON.stringify(v)); }, { settings: { quality, device: phone ? 'phone' : 'computer', ...settings } });
+  await p.goto(`http://localhost:${s.address().port}/`); await p.waitForSelector('[data-d]', { timeout: 180000 }).catch(() => {}); return { p, errors, close: async () => { await b.close(); s.close(); } };
+}
+// Stop the clock and move the game on by exact amounts, so slow test machines still see true motion.
+export const hold = (p) => p.evaluate(() => { window.game.r.setAnimationLoop(null); });
+export const run = (p, secs, keys = {}) => p.evaluate(([n, k]) => { const g = window.game, rd = g.input.read.bind(g.input); g.input.read = () => ({ ...rd(), ...k }); const pr = g.post.render; g.post.render = () => {}; for (let i = 0; i < n; i++) g.frame(1 / 60); g.post.render = pr; g.input.read = rd; }, [Math.round(secs * 60), keys]);
+export const snap = async (p, f) => { await p.evaluate(() => { const g = window.game, rd = g.input.read; const s = g.acc; g.frame(0.0001); g.acc = s; g.r.getContext().finish(); return new Promise((r) => requestAnimationFrame(() => r())); }); await p.screenshot({ path: f }); };

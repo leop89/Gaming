@@ -1,0 +1,19 @@
+{
+  "name": "kerb-kings",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "ISC",
+  "scripts": {
+    "test": "node test/units.mjs && node test/races.mjs 102",
+    "build": "node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "pages": "node test/pages.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "5.2.8",
+    "esbuild": "0.25.12",
+    "three": "0.170.0"
+  },
+  "devDependencies": { "playwright-core": "1.56.1" }
+}

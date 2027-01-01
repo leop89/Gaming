@@ -1,0 +1,11 @@
+KERB KINGS
+
+Cars, drivers, town, track, trees, boats, sky, sea, sound and music: original, made for this game in code and in Blender.
+The car makers, racing teams and sponsors are invented. Any likeness to real ones is not intended.
+
+Asphalt, paving, plaster, stone and timber surfaces: "Asphalt 04", "Square Concrete Pavers", "Concrete Wall 008",
+  "White Sandstone Blocks 02" and "Weathered Planks" by Poly Haven (polyhaven.com) - CC0
+three.js (3D drawing) - MIT licence - https://threejs.org
+Barlow Condensed (lettering) by The Barlow Project Authors - SIL Open Font License 1.1, see FONT_LICENSE.txt
+Blender 5.3 (modelling) - https://www.blender.org
+esbuild (build tool) - MIT licence

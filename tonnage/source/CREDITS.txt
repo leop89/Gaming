@@ -1,0 +1,7 @@
+TONNAGE
+
+Characters, city, animation, sound and music: original, made for this game in code and in Blender.
+three.js (3D drawing) - MIT licence - https://threejs.org
+Big Shoulders (lettering) by The Big Shoulders Project Authors - SIL Open Font License 1.1
+Blender 5.3 (sculpting and baking the titans) - blender.org
+esbuild (build tool) - MIT licence

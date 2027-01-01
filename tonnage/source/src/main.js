@@ -1,0 +1,66 @@
+// Starts everything and decides what is on: a page, a match, or the living picture behind the menus.
+import { Game } from './sim/game.js';
+import { T } from './tune.js';
+import { ROSTER } from './sim/titans.js';
+import { Stage, QUALITY } from './view/scene.js';
+import { loadBodies, loadBody, ready } from './view/bodies.js';
+import { Input } from './input.js';
+import { Sound } from './audio/sound.js';
+import { Save, store } from './settings.js';
+import { Hud } from './ui/hud.js';
+import { Menus } from './ui/menus.js';
+import { Touch } from './ui/touch.js';
+import { clamp } from './util.js';
+class App {
+  constructor() {
+    this.ui = document.getElementById('ui'); this.save = new Save(store()); this.load = document.createElement('div'); this.load.id = 'load'; this.load.innerHTML = '<b>TONNAGE</b><i><s></s></i><span>Waking the titans</span>'; const turn = document.createElement('div'); turn.id = 'turn'; turn.textContent = 'Turn your phone sideways to play.'; this.ui.append(this.load, turn);
+    this.canvas = document.getElementById('view'); this.stage = new Stage(this.canvas); this.input = new Input(this.canvas); this.sound = new Sound(); this.stage.sound = this.sound; this.touch = new Touch(this.ui, this.input); this.hud = new Hud(this.ui); this.menus = new Menus(this.ui, this); this.faces = JSON.parse(document.getElementById('faces')?.textContent || '{}'); this.state = 'menu'; this.acc = 0; this.last = 0; this.fps = 60; this.slowT = 0; this.input.onPause = () => this.pause();
+    addEventListener('resize', () => { this.stage.size(); this.upright(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); }); addEventListener('pointerdown', () => this.sound.wake()); addEventListener('keydown', () => this.sound.wake()); this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.fail('The graphics stopped. Reload the page to carry on.'); });
+    this.apply(); this.upright();
+  }
+  get phone() { return this.save.settings.device === 'phone'; }
+  face(k) { return this.faces[k] ? 'data:image/webp;base64,' + this.faces[k] : 'data:,'; }
+  upright() { const up = innerHeight > innerWidth; document.body.classList.toggle('phone', this.phone); document.body.classList.toggle('upright', up); if (up && this.phone && this.state === 'play') this.pause(); }
+  fail(t) { this.state = 'off'; this.load.className = ''; this.load.querySelector('span').textContent = t; this.ui.append(this.load); }
+  progress(k) { this.load.querySelector('s').style.transform = `scaleX(${k})`; }
+  async boot() { await loadBodies(['caldera', 'margaret'], (k) => this.progress(k)); this.menus[this.save.settings.device ? 'main' : 'start'](); requestAnimationFrame((t) => { this.last = t; this.frame(t); }); this.load.className = 'out'; setTimeout(() => { this.load.remove(); this.load.className = ''; }, 400); for (const k of ROSTER) await loadBody(k); }
+  set(k, v) { this.save.settings[k] = v; if (k === 'hints' && v) this.save.learned = false; this.save.write(); this.apply(); }
+  reset() { this.save.reset(); this.apply(); }
+  apply() { const s = this.save.settings, st = this.stage, q = s.quality === 'auto' ? (this.autoQ ||= this.phone || (navigator.hardwareConcurrency || 4) < 4 ? 'medium' : 'high') : s.quality; if (this.qName !== q) { this.qName = q; st.auto = 1; st.setQuality(QUALITY[q]); } const c = st.cam; c.fov = s.fov; c.sens = s.look / 100; c.inv = s.invert ? -1 : 1; c.shakeK = s.shake ? 1 : 0; this.sound.levels(s.volume / 100, s.music / 100); this.upright(); }
+
+  demo() { if (this.state === 'demo' && this.game?.demo) return; const have = ROSTER.filter(ready), a = have[Math.floor(Math.random() * have.length)], b = have.filter((k) => k !== a)[Math.floor(Math.random() * (have.length - 1))]; this.game = new Game({ mode: 'versus', titans: [a, b], auto: true, seed: 1 + Math.floor(Math.random() * 999), difficulty: 'normal' }); this.game.demo = true; this.game.fighters.forEach((f) => { f.taken = 0.25; }); this.stage.load(this.game); this.stage.cam.yaw = 2.4; this.state = 'demo'; this.hud.close(); this.touch.show(false); this.input.on = false; this.input.free(); this.sound.quiet(); this.sound.place(false); }
+  async showcase(k) { // the titan stands on the quay with the city behind it
+    this.wantShow = k; if (!ready(k)) await loadBody(k); if (this.wantShow !== k || this.menus.page !== 'select') return; if (this.state !== 'show') { this.game = new Game({ mode: 'roam', titans: [k], auto: true }); this.game.world.pads.length = 0; for (const b of this.game.world.buildings) if (b.type === 'crane' || b.type === 'stack') b.type = 'none'; this.stage.load(this.game); this.state = 'show'; this.stage.cam.yaw = Math.PI + 0.25; } const g = this.game, f = g.fighters[0]; if (f && f.kind === k && g.shown) return; g.shown = true; for (const [q, r] of this.stage.rigs) { this.stage.scene.remove(r.root); r.mesh.skeleton.dispose(); this.stage.rigs.delete(q); } g.fighters.length = 0; g.brains.clear(); const n = g.add(k, 1, 4, 46, { face: 0.12 }); g.me = n; n.st = 'arrive'; n.t = 1; this.sound.play('roar_' + k, { gain: 0.4, flat: true, gap: 0.6 });
+  }
+  async play(o) {
+    this.menus.hide(); this.opts = o; this.state = 'load'; this.input.free(); const need = new Set(o.titans.filter(Boolean)), g = new Game({ ...o, difficulty: this.save.settings.difficulty, seed: 1 + Math.floor(Math.random() * 99999) }); if (g.order) g.order.flat().forEach((k) => need.add(k)); this.ui.append(this.load); this.load.className = ''; this.load.querySelector('span').textContent = o.mode === 'roam' ? 'Clearing the streets' : 'Evacuating the streets'; this.progress(0.05); await new Promise((r) => setTimeout(r, 40)); await loadBodies([...need], (k) => this.progress(k * 0.9)); this.game = g; this.stage.load(g); this.warm(need); this.progress(1); this.hud.open(g, this); this.input.clear(); this.input.two = !!o.two; this.input.on = true; this.touch.show(this.phone); this.stage.cam.yaw = Math.PI; this.stage.cam.pitch = 0.16; this.stage.cam.off = 0; this.sound.place(true); this.state = 'play'; this.acc = 0; this.load.className = 'out'; setTimeout(() => { if (this.load.className === 'out') this.load.remove(); }, 380); if (!this.phone && !o.two) this.input.grab();
+  }
+  warm(kinds) { const g = this.game, keep = [...g.fighters]; for (const k of kinds) if (!keep.some((f) => f.kind === k)) { const f = g.add(k, 9, 0, -200, {}); this.stage.rig(f).update(f, 0.016); } this.stage.r.compile(this.stage.scene, this.stage.cam.cam); for (const f of g.fighters) if (!keep.includes(f)) { this.stage.scene.remove(this.stage.rigs.get(f).root); this.stage.rigs.delete(f); } g.fighters = keep; }
+  again() { this.play(this.opts); }
+  pause() { if (this.state !== 'play') return; this.state = 'pause'; this.input.on = false; this.input.free(); this.input.clear(); this.touch.show(false); this.hud.el?.classList.add('hidden'); this.sound.quiet(); this.sound.place(false); this.menus.pause(); }
+  resume() { this.menus.hide(); this.state = 'play'; this.hud.el?.classList.remove('hidden'); this.input.clear(); this.input.on = true; this.touch.show(this.phone); this.sound.place(true); if (!this.phone && !this.game.o.two) this.input.grab(); }
+  toMenu(then) { this.state = 'menu'; this.hud.close(); this.touch.show(false); then ? then() : this.menus.main(); }
+  finish() { const g = this.game, s = g.score(); this.lastScore = s; this.state = 'over'; this.input.on = false; this.input.free(); this.touch.show(false); this.hud.close(); const rec = !g.o.two && g.mode !== 'roam' && g.over === 'won' && this.save.record(g.mode, g.me.kind, s); this.menus.end(g, s, rec); this.sound.ui('full'); }
+
+  frame(t) {
+    requestAnimationFrame((n) => this.frame(n)); if (this.state === 'off' || this.state === 'load' || this.state === 'menu' || this.hold) { this.last = t; return; } const cap = this.save.settings.fpsCap; if (cap && t - this.last < 1000 / cap - 1.5) return; const real = Math.min(0.1, (t - this.last) / 1000); this.last = t; if (real <= 0) return; this.fps += (1 / real - this.fps) * 0.05; this.tune(real); this.run(real);
+  }
+  run(real) { const go = this.state === 'play' || this.state === 'demo' || this.state === 'over', g = this.game; let dt = 0; this.input.pads(); this.padMenu(); if (go) { let k = 1; if (g.slow > 0) { g.slow -= real; k = g.slow > 0.25 ? 0.28 : 0.6; } dt = Math.min(real, 0.05) * k; this.step(dt); } else if (this.state === 'show') dt = Math.min(real, 0.05); this.camera(real, dt); this.stage.draw(this.state === 'pause' ? 0 : dt, real); if (this.state === 'play' && g.over && g.overT > 2.2) this.finish(); }
+  step(dt) {
+    const g = this.game, me = g.me; this.acc += dt; let n = 0; const map = this.wish ||= new Map(); while (this.acc >= T.step && n++ < 5) { this.acc -= T.step; if (this.state === 'play') { map.clear(); const y = this.stage.cam.view, w = this.input.wish(0, y); if (w.swap) g.nextTarget(me); map.set(me, w); if (g.o.two) map.set(g.fighters[1], this.input.wish(1, y)); this.input.done(); } g.tick(map, T.step); } if (n > 5) this.acc = 0;
+    if (g.ev.length) { const ev = g.ev.splice(0); for (const e of ev) { this.stage.effects.run(e); if (this.hud.el) this.hud.on(e); } }
+  }
+  camera(real, dt) {
+    const s = this.stage, c = s.cam, g = this.game, me = g.me; this.sound.ear = { x: c.pos.x, z: c.pos.z, yaw: c.yaw }; const foe = me?.target, d = foe ? Math.hypot(foe.x - me.x, foe.z - me.z) : 99; this.sound.tick(real, this.state === 'play' || this.state === 'over' ? (g.over ? 0.2 : foe ? (d < 30 ? (foe.def.boss ? 1 : 0.8) : 0.5) : 0.1) : 0);
+    if (this.state === 'play') { const [lx, ly] = this.input.look; if (lx || ly) c.turn(lx, ly); this.input.look = [0, 0]; if (g.over || (me.st === 'ko')) { const f = g.fighters.find((q) => q.st === 'ko' && !q.out) || me; c.orbit(f.x, f.y + f.h * 0.4, f.z, 15, 6, 0.35, real, 2.5); s.hideFor(f); } else if (g.o.two) { c.duel(g.fighters[0], g.fighters[1], real); s.hideFor(me, g.fighters[1]); } else { c.follow(me, real); s.hideFor(me); } this.hud.tick(dt, c, this.fps); this.touch.tick(me); s.lowHp = me.hp / me.max < 0.28 && !g.over ? 0.45 + 0.2 * Math.sin(s.time * 5) : 0; s.focus = me; }
+    else if (this.state === 'demo') { const [a, b] = g.fighters, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2; c.orbit(x, Math.max(a.y, b.y) * 0.5 + 3.5, z, 17 + Math.hypot(a.x - b.x, a.z - b.z) * 0.6, 3.5, 0.1, real, 2); s.hideFor(a, b); s.focus = a; s.lowHp = 0; if (g.over && g.overT > 4) { this.state = 'menu'; this.demo(); } }
+    else if (this.state === 'show') { const f = me, side = innerWidth / innerHeight < 1.2 ? 0 : 0.5; c.yaw = Math.PI + 0.12 + Math.sin(s.time * 0.22) * 0.3; V.set(f.x + Math.sin(-c.yaw + Math.PI) * -1 + side, 5.2, f.z); const r = 13.5 * (f.h / 6.8); c.glide(V.clone().set(f.x - Math.sin(c.yaw) * r, 4.6, f.z - Math.cos(c.yaw) * r), V.set(f.x, f.h * 0.52, f.z), real, 5); f.t += dt; if (f.st === 'arrive' && f.t > 2.1) { f.st = 'idle'; } s.hideFor(null); s.focus = f; s.lowHp = 0; }
+    else if (this.state === 'over') { const f = g.over === 'won' ? me : g.fighters.find((q) => q !== me && g.living(q)) || me; c.orbit(f.x, f.y + f.h * 0.55, f.z, 14 * (f.h / 7), 3, 0.16, real, 2.5); s.hideFor(f); s.focus = f; s.lowHp = 0; } else c.apply(0);
+  }
+  padMenu() { const g = navigator.getGamepads ? [...navigator.getGamepads()].find((q) => q?.connected && q.mapping === 'standard') : null; if (!g) return; const o = this.pm ||= {}, now = { m: g.buttons[9]?.pressed, u: g.buttons[12]?.pressed || g.axes[1] < -0.6, d: g.buttons[13]?.pressed || g.axes[1] > 0.6, l: g.buttons[14]?.pressed || g.axes[0] < -0.6, r: g.buttons[15]?.pressed || g.axes[0] > 0.6, a: g.buttons[0].pressed, b: g.buttons[1].pressed }, m = this.menus; if (!m.page || m.early) { this.pm = now; return; } if (now.m && !o.m && m.page === 'pause') { this.pm = now; return this.resume(); } for (const [k, v] of Object.entries({ u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] })) if (now[k] && !o[k]) m.move(v, true); if (now.a && !o.a) document.activeElement?.click?.(); if (now.b && !o.b) m.back(); this.pm = now; }
+  tune(dt) { // auto picture quality: drop resolution first, then detail
+    if (this.save.settings.quality !== 'auto' || this.state !== 'play') { this.slowT = 0; return; } const ms = dt * 1000, slow = Math.max(20, this.save.settings.fpsCap ? 1250 / this.save.settings.fpsCap : 0); this.slowT = clamp(this.slowT + (ms > slow ? dt : -dt * 0.5), 0, 9); if (this.slowT > 1.6) { this.slowT = 0; const s = this.stage; if (s.auto > 0.72) { s.auto -= 0.14; s.size(); } else if (this.qName !== 'low') { this.autoQ = this.qName === 'high' ? 'medium' : 'low'; this.apply(); } } }
+}
+import { Vector3 } from 'three'; const V = new Vector3();
+function main() { let app; try { app = new App(); } catch (e) { const d = document.createElement('p'); d.style.cssText = 'position:fixed;inset:0;display:grid;place-content:center;padding:30px;text-align:center;font-size:20px'; d.textContent = 'This browser could not start 3D graphics. Try Chrome, Edge, Firefox or Safari with hardware acceleration turned on.'; document.body.append(d); console.error(e); return; } window.tonnage = app; app.boot().catch((e) => { console.error(e); app.fail('Something did not load. Reload the page to try again.'); }); }
+main();

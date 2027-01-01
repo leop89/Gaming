@@ -1,0 +1,4 @@
+// Opens a page in headless Chromium. Used by the checks and for pictures.
+import { chromium } from 'playwright-core'; import fs from 'fs';
+const exe = process.env.CHROME || ['/opt/pw-browsers/chromium', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'].find((p) => fs.existsSync(p) && fs.statSync(p).isFile());
+export async function open(w = 1280, h = 720, file, o = {}) { const b = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); const c = await b.newContext({ viewport: { width: w, height: h }, ...o }); const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e.stack || e))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text())) errs.push(m.text().slice(0, 900)); }); await p.goto('file://' + file); return { b, p, errs }; }

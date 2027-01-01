@@ -1,0 +1,12 @@
+Beast Wars
+Everything in this game was made for it. No files, characters, art, names, music or code were taken from another game.
+
+Beasts, crowd, mountain terrace, gifts and effects: original models, built by the game's own code when it starts.
+Music and sound effects: original, synthesised live by the game.
+Voices and grunts: original lines, spoken by a computer voice and then reshaped for each beast. No actor was recorded.
+Voice generator: Kokoro v0.19 by hexgrad (Apache License 2.0), run with sherpa-onnx by the k2-fsa project (Apache License 2.0). Neither is included in the game.
+Fight rules, computer opponents, renderer and menus: original code.
+
+Lettering: Bitter, by Sol Matas and the Bitter Project Authors. SIL Open Font License 1.1, copy included in the licences folder.
+
+Beast Wars here is the name of an independent, non-commercial game with its own characters and world. It is not connected with, endorsed by or based on Hasbro, Transformers or any other owner of a similar name.

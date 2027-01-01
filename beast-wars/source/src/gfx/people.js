@@ -19,6 +19,10 @@ function person(k, R) {
   m.bone = 2; for (const s of [1, -1]) { m.ball([s * 0.036 * hs * u, 1.61 * u, 0.098 * hs * u], [0.017, 0.012, 0.01], [0.95, 0.93, 0.9], 0.8, null, 8); m.ball([s * 0.036 * hs * u, 1.61 * u, 0.106 * hs * u], [0.008, 0.01, 0.006], [0.05, 0.03, 0.03], 0.8, null, 6); m.ball([s * 0.036 * hs * u, 1.634 * u, 0.1 * hs * u], [0.022, 0.006, 0.008], hair, 0.1, null, 6); } m.ball([0, 1.545 * u, 0.098 * hs * u], [0.024, 0.006, 0.008], [0.5, 0.2, 0.18], 0.2, null, 6);
   if (k % 6 === 0) m.lathe([0, 1.68 * u, -0.01], [[0.25, -0.03], [0.255, -0.015], [0.13, 0.07], [0.02, 0.14], [0, 0.142]], (t, f) => V.mul([0.78, 0.6, 0.32], 0.8 + 0.2 * Math.sin(f * 30)), 0.05, 18);
   if (k % 6 === 4) m.tube([[0.11 * u, 1.68 * u, 0], [0.06, 1.695 * u, 0.09], [-0.06, 1.695 * u, 0.09], [-0.11 * u, 1.68 * u, 0], [0, 1.68 * u, -0.12], [0.11 * u, 1.68 * u, 0]], [0.018, 0.018, 0.018, 0.018, 0.018, 0.018], CLOTH[(k + 1) % 7], 0.05, 6);
+  // Festival things, held up in the right hand
+  { const d = V.norm([-1, -1, 0]), h0 = V.add([-r.sh[0], r.sh[1], 0], V.mul(d, r.arm[0] + r.arm[1] + 0.04)), up = V.mul(d, 1), c = CLOTH[(k + 5) % 7]; m.bone = 6; const at2 = (l, x = 0, z = 0) => V.add(h0, V.add(V.mul(up, l), [x, -x, z]));
+    if (k % 7 === 1) { m.tube([at2(-0.2), at2(0.75)], [0.012, 0.01], [0.3, 0.2, 0.1], 0.1, 5); m.ball(at2(0.88), [0.13, 0.15, 0.13], [1, 0.45, 0.14], 1.9, null, 12); } if (k % 7 === 3) { m.tube([at2(-0.15), at2(1.05)], [0.012, 0.01], [0.3, 0.2, 0.1], 0.1, 5); m.fan(at2(0.82), [at2(1.05), at2(1.0, 0.16, 0.05), at2(0.8, 0.2, -0.03), at2(0.6, 0.16, 0.05), at2(0.58)], c, 0.05); }
+    if (k % 7 === 5) m.fan(at2(0.04), Array.from({ length: 9 }, (_, i) => { const a = -0.9 + i * 0.225; return at2(0.04 + Math.cos(a) * 0.3, Math.sin(a) * 0.21); }), [0.9, 0.82, 0.62], 0.05); if (k % 7 === 6) { for (const z of [-0.5, 0.5]) m.ball(at2(0.05, 0, z * 0.2), [0.07, 0.07, 0.03], [0.75, 0.5, 0.18], 0.9, null, 10); } }
   m.bone = 0; m.tube([[0, 0.98 * u, 0], [0, 1.05 * u, 0]], [0.175 * w, 0.18 * w], CLOTH[(k + 4) % 7], 0.05, 14, false); return { rig: r, mesh: m, height: h };
 }
 const POS = {
@@ -28,9 +32,9 @@ const POS = {
   throwA: pose({ hR: [0.2, 0.6, -0.6], hL: [0.1, 0.1, 0.7], ch: [-0.15, -0.6, 0], fL: [0.05, 0, 0.3, 0], fR: [0.05, 0, -0.2, 0] }), throwB: pose({ hR: [-0.1, 0.5, 0.85], hL: [0.3, -0.7, -0.2], ch: [0.25, 0.6, 0], fL: [0.05, 0, 0.35, 0], fR: [0.05, 0, -0.25, 0.4] }),
 };
 export class Crowd {
-  constructor(count = 90) {
+  constructor(count = 150) {
     const R = rng(2024); this.models = Array.from({ length: 14 }, (_, k) => person(k, R)); this.r = rng(5); this.mood = 0; this.list = [];
-    for (let i = 0; i < count; i++) { const t = i % 3, a = ((i + 0.5 + (R() - 0.5) * 0.45) / count) * Math.PI * 2; this.list.push({ model: i % 14, tier: t, home: a, a, r: TIERS[t].r - 0.12, yaw: 0, nerve: R(), ph: R() * 9, state: 'idle', t: R() * 3, walk: 0, calm: R() < 0.5 ? 'idle' : 'clasp', cur: POS.idle.slice(), bones: new Float32Array(18 * 16) }); }
+    for (let i = 0; i < count; i++) { const t = i % 3, knot = Math.floor(i / 15) % 3 < 2 ? 0.45 : 0.1, g = (Math.floor(i / 15) + 0.5) / (count / 15), a = (g + (((i % 15) + 0.5) / 15 - 0.5) / (count / 15) * (1 - knot) + (R() - 0.5) * 0.008) * Math.PI * 2; this.list.push({ model: i % 14, tier: t, home: a, a, r: TIERS[t].r - 0.12, yaw: 0, nerve: R(), ph: R() * 9, state: 'idle', t: R() * 3, walk: 0, calm: R() < 0.5 ? 'idle' : 'clasp', cur: POS.idle.slice(), bones: new Float32Array(18 * 16) }); }
   }
   near(a, w) { return this.list.filter((p) => Math.abs(Math.atan2(Math.sin(p.a - a), Math.cos(p.a - a))) < w); }
   cheer(k) { for (const p of this.list) if (p.state === 'idle' && this.r() < k) { p.state = this.r() < 0.6 ? 'cheer' : 'fist'; p.t = 0.9 + this.r() * 1.5; } }
@@ -39,12 +43,12 @@ export class Crowd {
   throwFrom(a) { const p = this.near(a, 0.6).filter((q) => q.state !== 'run').sort((x, y) => Math.abs(x.a - a) - Math.abs(y.a - a))[0]; if (!p) return null; p.state = 'throw'; p.t = 0.8; return [Math.cos(p.a) * p.r, TIERS[p.tier].y + 1.5, Math.sin(p.a) * p.r]; }
   update(dt, time, focus) {
     for (const p of this.list) {
-      p.t -= dt; if (p.t < 0 && p.state !== 'idle') { p.state = p.state === 'run' ? 'back' : 'idle'; p.t = p.state === 'back' ? 6 : 1; }
+      p.t -= dt; if (p.state === 'idle' && p.t < 0 && this.r() < dt * 0.22 * (0.4 + p.nerve)) { p.state = this.r() < 0.5 ? 'cheer' : 'fist'; p.t = 1 + this.r() * 2.5; } if (p.t < 0 && p.state !== 'idle') { p.state = p.state === 'run' ? 'back' : 'idle'; p.t = p.state === 'back' ? 6 : 1; }
       let v = 0; if (p.state === 'run') v = p.dir * 2.7; if (p.state === 'back') { const d = Math.atan2(Math.sin(p.home - p.a), Math.cos(p.home - p.a)); if (Math.abs(d) < 0.012) p.state = 'idle'; else v = Math.sign(d) * Math.min(1.2, Math.abs(d) * p.r * 2.5); }
       if (v) { const na = p.a + (v / p.r) * dt; for (const q of this.list) if (q !== p && q.tier === p.tier) { const d = Math.atan2(Math.sin(q.a - na), Math.cos(q.a - na)); if (Math.abs(d) * p.r < 0.75 && Math.sign(d) === Math.sign(v)) v = 0; } p.a += (v / p.r) * dt; p.walk += Math.abs(v) * dt; }
       const x = Math.cos(p.a) * p.r, z = Math.sin(p.a) * p.r, look = v ? Math.atan2(-Math.sin(p.a) * v, Math.cos(p.a) * v) : Math.atan2(focus[0] - x, focus[2] - z); p.yaw = dampAngle(p.yaw, look, 7, dt); p.x = x; p.z = z; p.y = TIERS[p.tier].y;
       const base = p.state === 'throw' ? (p.t > 0.45 ? POS.throwA : POS.throwB) : v || p.state === 'back' || p.state === 'run' ? (v ? POS.idle : POS.gasp) : p.state === 'idle' ? POS[p.calm] : POS[p.state]; blend(p.cur, base, 1 - Math.exp(-(p.state === 'throw' ? 16 : 9) * dt));
-      const o = this.o || (this.o = new Float32Array(PLEN)); o.set(p.cur); const s = Math.sin(time * 1.7 + p.ph); o[POSE.ch[0] + 2] += s * 0.04; o[POSE.hip[0]] += s * 0.012; p.hop = 0;
+      const o = this.o || (this.o = new Float32Array(PLEN)); o.set(p.cur); const s = Math.sin(time * 1.7 + p.ph); o[POSE.ch[0] + 2] += s * 0.1; o[POSE.hip[0]] += s * 0.035; o[POSE.hd[0] + 2] -= s * 0.08; p.hop = p.state === 'idle' ? Math.max(0, Math.sin(time * 5 + p.ph * 3)) * 0.02 : 0;
       if (p.state === 'cheer' || p.state === 'fist') { p.hop = Math.abs(Math.sin(time * 7 + p.ph)) * 0.09; o[POSE.hL[0] + 1] -= Math.abs(Math.cos(time * 7 + p.ph)) * 0.2; }
       if (v) { const ph = p.walk * 4.4; for (const [k, q] of [[POSE.fL[0], 0], [POSE.fR[0], Math.PI]]) { o[k + 1] = Math.max(0, -Math.sin(ph + q)) * 0.22; o[k + 2] = Math.cos(ph + q) * 0.36; } o[POSE.hL[0] + 2] = -Math.cos(ph) * 0.5; o[POSE.hR[0] + 2] = Math.cos(ph) * 0.5; o[POSE.ch[0]] += 0.16; o[POSE.hip[0] + 1] -= 0.05; }
       solve(this.models[p.model].rig, o, p.bones);

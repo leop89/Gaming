@@ -91,7 +91,7 @@ const X = {
   swipeA: P({ hR: [0.95, 0.45, -0.1], hL: [0.1, 0, 0.5], ch: [-0.05, -0.95, 0], hipR: [0, -0.35, 0], hd: [0, 1.1, 0], hip: [0, -0.1, -0.05] }), swipeB: P({ hR: [-0.45, -0.15, 0.85], hL: [0.95, 0.2, -0.3], ch: [0.15, 1.05, 0], hipR: [0, 0.45, 0], hd: [0, -1.2, 0], hip: [0, -0.16, 0.12] }),
   wave: P({ hR: [0.45, 0.88, 0.1], hL: [0.15, -0.85, 0], ch: [-0.08, 0, 0.08], hipR: [0, 0, 0], hd: [-0.3, 0, 0.1], hip: [0, 0, 0], fL: [0.08, 0, 0.05, 0], fR: [0.08, 0, -0.05, 0] }),
 };
-X.gut = P({ ch: [0.75, 0, 0], hipR: [0.25, 0, 0], hd: [0.15, 0, 0], hip: [0, -0.1, -0.24], hL: [-0.1, -0.5, 0.45], hR: [-0.1, -0.55, 0.42], jaw: 0.6, fL: [0.1, 0.03, 0.2, 0.3], fR: [0.12, 0.05, -0.1, 0.4] }); X.turn = P({ hipR: [0, 0.8, 0], ch: [-0.1, 0.7, 0.25], hd: [-0.2, 0.7, 0.3], hip: [0, -0.1, -0.12], hL: [0.8, 0.1, 0.3], hR: [0.7, 0.3, -0.3], jaw: 0.4, fR: [0.25, 0, -0.35, 0] });
+X.up = P({ ch: [-0.75, 0.1, 0], hipR: [-0.25, 0, 0], hd: [-0.95, 0.1, 0.1], hip: [0, 0.03, -0.1], hL: [0.6, 0.15, 0.15], hR: [0.65, -0.05, 0.1], jaw: 0.7, fL: [0.08, 0.05, 0.25, 0.4], fR: [0.1, 0.02, -0.15, 0.5] }); X.gut = P({ ch: [0.75, 0, 0], hipR: [0.25, 0, 0], hd: [0.15, 0, 0], hip: [0, -0.1, -0.24], hL: [-0.1, -0.5, 0.45], hR: [-0.1, -0.55, 0.42], jaw: 0.6, fL: [0.1, 0.03, 0.2, 0.3], fR: [0.12, 0.05, -0.1, 0.4] }); X.turn = P({ hipR: [0, 0.8, 0], ch: [-0.1, 0.7, 0.25], hd: [-0.2, 0.7, 0.3], hip: [0, -0.1, -0.12], hL: [0.8, 0.1, 0.3], hR: [0.7, 0.3, -0.3], jaw: 0.4, fR: [0.25, 0, -0.35, 0] });
 // How each beast throws itself forward: quills first, corkscrew, shoulder, blade-arm, horns, charge
 const DASH = {
   quillow: P({ root: [0.75, 0, 0], ch: [0.5, 0, 0], hd: [-0.2, 0, 0], hip: [0, -0.1, 0], hL: [-0.1, -0.1, 0.4], hR: [-0.1, -0.1, 0.4], fL: [0.05, 0.35, 0.1, 0.5], fR: [0.05, 0.3, -0.2, 0.8] }), vesper: P({ root: [1.05, 0, 0], ry: 0.12, hL: [0.1, 0.6, -0.5], hR: [0.1, 0.6, -0.5], hd: [-0.8, 0, 0], fL: [0, 0.1, -0.5, 1], fR: [0, 0.14, -0.55, 1], ex: [-1.1, 0] }),
@@ -115,10 +115,10 @@ const tmp = new Float32Array(PLEN);
 export const newView = () => ({ cur: S.slice(), vel: new Float32Array(PLEN), st: '', from: S.slice(), age: 0, sway: 0, lean: 0, lagX: 0 });
 
 function locomote(out, f, time, spd, run) {
-  out.set(STAND[f.def.id] || S); const k = POSE, b = Math.sin(time * 2.6 + f.index * 2);
+  out.set(STAND[f.def.id] || S); const k = POSE, b = Math.sin(time * 3.3 + f.index * 2);
   // Hunched, breathing hard, teeth showing
   out[k.ch[0]] += 0.13; out[k.hd[0]] -= 0.12; out[k.hip[0] + 1] -= 0.035; out[k.jaw[0]] = 0.14 + b * 0.07;
-  out[k.hip[0] + 1] += b * 0.02; out[k.ch[0]] += b * 0.055; out[k.hL[0] + 1] += b * 0.03; out[k.hR[0] + 1] -= b * 0.025; out[k.tail[0] + 1] = Math.sin(time * 1.9) * 0.25;
+  out[k.hip[0] + 1] += b * 0.034 - 0.02; out[k.ch[0]] += b * 0.07; out[k.hL[0] + 1] += b * 0.06; out[k.hR[0] + 1] -= b * 0.05; out[k.hL[0] + 2] += Math.cos(time * 3.3) * 0.05; out[k.hR[0] + 2] -= Math.cos(time * 3.3) * 0.05; out[k.fR[0] + 3] += 0.18 + b * 0.12; out[k.tail[0] + 1] = Math.sin(time * 1.9) * 0.25;
   // Weight shifts from foot to foot instead of freezing between breaths
   const sh = Math.sin(time * 1.3 + f.index * 1.7); out[k.hip[0]] += sh * 0.022; out[k.hipR[0] + 2] += sh * 0.03; out[k.ch[0] + 2] -= sh * 0.035; out[k.hd[0] + 1] += Math.sin(time * 0.7 + f.index) * 0.07;
   if (f.def.id === 'vesper') { out[k.hip[0] + 1] += Math.sin(time * 3.1) * 0.03; }
@@ -131,8 +131,18 @@ function locomote(out, f, time, spd, run) {
   out[k.hip[0] + 1] += -0.03 + Math.abs(Math.sin(ph)) * 0.05 * a; out[k.ch[0]] += dz * 0.22 * a; out[k.ch[0] + 1] += Math.cos(ph) * 0.18 * a; out[k.hL[0] + 2] -= Math.cos(ph) * 0.22 * a; out[k.hR[0] + 2] += Math.cos(ph) * 0.22 * a; out[k.hipR[0] + 2] = -dx * 0.12 * a;
   return out;
 }
+// Which blow this is, by name
+export const blow = (f) => f.move === 'flurry' ? RUSH[f.def.id][Math.min(7, f.beats || 0)] : f.move === 'chase1' ? 'upper' : f.move === 'chase2' ? 'spike' : (f.face3 ? ALT[f.def.id][f.face3 - 1][f.move] : null) || STYLE[f.def.id][f.move];
+// What it does to whoever it lands on
+export const REACT = { upper: 'up', high: 'up', axe: 'down', spike: 'down', butt: 'gut', knee: 'gut', kick: 'gut', drop: 'gut', palms: 'gut', hook: 'turn', round: 'turn', back: 'turn', spin: 'turn', elbow: 'turn', wing: 'turn', sweep: 'down', jab: 'head', cross: 'head' };
+// The limb that lands: bone, and the joint it grows from. At the moment of contact it is drawn bigger than life
+const LIMB = { jab: [4], hook: [4], back: [4], cross: [6], upper: [6], elbow: [6], spin: [6], palms: [4, 6], sweep: [4, 6], spike: [4, 6], wing: [4, 6], kick: [12], round: [12], axe: [12], trip: [12], knee: [11], high: [9], drop: [9, 12] };
+export function stretch(f, r, m) {
+  if (f.st !== 'atk') return; const mv = MOVES[f.move], L = LIMB[blow(f)]; if (!mv || !L) return; let d = f.t - mv.startup; if (f.move === 'flurry') { const b = mv.multi, i = Math.min(f.beats || 0, b.length - 1); d = Math.max(f.t - b[i], i ? (f.t - b[i - 1] < 2 ? 1 : -9) : -9); } const k = d < -2 || d > 5 ? 0 : d < 1 ? (d + 2) / 3 : 1 - (d - 1) / 4; if (k <= 0) return; const s = 1 + 0.5 * k;
+  for (const b of L) { const q = b === 4 || b === 9 ? 1 : b === 11 ? -1 : -1, ad = Math.hypot(...r.armDir), c = b === 4 || b === 6 ? [q * (r.sh[0] + (r.armDir[0] / ad) * r.arm[0]), r.sh[1] + (r.armDir[1] / ad) * r.arm[0], r.sh[2] + (r.armDir[2] / ad) * r.arm[0]] : [q * r.hip[0], b === 11 ? r.hip[1] - r.leg[0] : r.ankle + 0.05, 0], o = b * 16; for (let i = 0; i < 3; i++) { m[o + 12 + i] += (m[o + i] * c[0] + m[o + 4 + i] * c[1] + m[o + 8 + i] * c[2]) * (1 - s); m[o + i] *= s; m[o + 4 + i] *= s; m[o + 8 + i] *= s; } }
+}
 function strike(out, f) {
-  const m = MOVES[f.move], n = f.move === 'chase1' ? 'upper' : f.move === 'chase2' ? 'spike' : (f.face3 ? ALT[f.def.id][f.face3 - 1][f.move] : null) || STYLE[f.def.id][f.move], [w, c] = STRIKES[n], t = f.t;
+  const m = MOVES[f.move], n = blow(f), [w, c] = STRIKES[n], t = f.t;
   const s0 = m.startup * 0.6, s1 = m.startup + 1, s2 = m.startup + m.active + 3, end = m.startup + m.active + m.recover;
   const idle = STAND[f.def.id]; if (t < s0) mixPose(out, idle, w, smooth(t / s0) * 1.12); else if (t < s1) { const k = clamp((t - s0) / (s1 - s0), 0, 1); mixPose(out, w, c, k * k * k * 1.08); } else if (t < s2) { const q = (t - s1) / (s2 - s1); mixPose(out, w, c, 1.13 - 0.13 * smooth(q)); } else { mixPose(out, c, idle, smooth((t - s2) / (end - s2))); if (n === 'spin' || n === 'back') out[POSE.root[0] + 1] = Math.PI * 2; }
   if (!f.grounded) { out[POSE.fL[0] + 1] += 0.18; out[POSE.fR[0] + 1] += 0.22; } return out;
@@ -147,7 +157,7 @@ function target(f, time, spd) {
     case 'sway': { const r = f.sideDir * (1 - Math.abs(f.t / 15 - 0.45)); o.set(A.blink); o[POSE.root[0] + 2] = r * 0.55; o[POSE.ch[0] + 2] = r * 0.3; o[POSE.hip[0] + 1] = -0.26; o[POSE.fL[0]] = 0.34; o[POSE.fR[0]] = 0.34; return [o, 42]; }
     case 'special': { const q = f.sp?.kind, c = f.t < 15; return [c ? (q === 'rain' || q === 'comet' ? X.pullUp : q === 'mines' ? A.crouch : q === 'orbit' ? A.gather : q === 'wave' ? X.pullUp : q === 'swarm' ? A.gather : A.aim) : q === 'rain' || q === 'wave' || q === 'comet' ? X.pullDown : q === 'mines' || q === 'orbit' ? X.spread : q === 'blades' ? X.swipeB : q === 'swarm' ? A.roar : A.fire, c ? 20 : 46]; } case 'guard': return [A.guard, 34]; case 'gather': o.set(A.gather); o[POSE.hip[0]] = Math.sin(time * 55) * 0.006; return [o, 14];
     case 'stun': { // snap to the blow, then sag; high, low and turning blows all read differently
-      const v = (f.hitN || 0) % 4, base = v === 0 ? A.hitA : v === 1 ? A.hitB : v === 2 ? X.gut : X.turn, sag = clamp(f.t / 22, 0, 1); mixPose(o, base, STAND[f.def.id], sag * sag * 0.45); return [o, f.t < 5 ? 70 : 18]; }
+      const v = { head: 0, down: 1, gut: 2, turn: 3, up: 4 }[f.react] ?? (f.hitN || 0) % 4, base = v === 0 ? A.hitA : v === 1 ? A.hitB : v === 2 ? X.gut : v === 4 ? X.up : X.turn, sag = clamp(f.t / 22, 0, 1); mixPose(o, base, STAND[f.def.id], sag * sag * 0.45); return [o, f.t < 5 ? 70 : 18]; }
     case 'dazed': o.set(X.dazed); o[POSE.hip[0]] += Math.sin(time * 2.3) * 0.09; o[POSE.ch[0] + 2] += Math.sin(time * 2.3 - 0.6) * 0.24; o[POSE.ch[0]] += Math.sin(time * 1.7) * 0.12; o[POSE.hd[0] + 2] += Math.sin(time * 2.3 - 1.3) * 0.38; o[POSE.hd[0]] += Math.cos(time * 2.3) * 0.2; o[POSE.fL[0] + 2] += Math.sin(time * 1.15) * 0.05; return [o, 9];
     case 'held': if (f.finPose && !f.calm) { const n = f.finPose, sh = n === 'burning' ? 0.3 : n === 'hang' ? 0.06 : n === 'stiff' ? 0 : 0.03; o.set(POSEOF(n)); if (n === 'dazed') o[POSE.ch[0] + 2] += Math.sin(time * 3) * 0.2; o[POSE.hL[0] + 1] += Math.sin(time * 27) * sh; o[POSE.hR[0] + 2] += Math.cos(time * 23) * sh; o[POSE.ch[0] + 1] += Math.sin(time * 19) * sh * 0.8; o[POSE.hd[0] + 2] += Math.sin(time * 16) * sh; return [o, f.finAge < 7 ? 62 : 24]; }
       o.set(f.calm ? X.bow : X.held); if (!f.calm) { o[POSE.hL[0] + 1] += Math.sin(time * 26) * 0.12; o[POSE.hR[0] + 1] += Math.cos(time * 24) * 0.12; } return [o, f.calm ? 7 : 22];

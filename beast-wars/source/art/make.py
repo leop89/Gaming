@@ -1,0 +1,4 @@
+"""python3 art/make.py quillow harrow  (needs bpy and numpy). Writes what the game loads into assets/beasts."""
+import sys, os, importlib; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import studio
+SPEC = {'vesper': dict(vox=.0082, K=.02, tris=44000), 'brackjaw': dict(vox=.0125, K=.03, tris=46000, wblend=.07), 'skirl': dict(vox=.0085, K=.018, tris=46000), 'tallowmane': dict(vox=.0095, K=.022, tris=46000), 'quillow': dict(vox=.0092, K=.02, tris=42000), 'harrow': dict(vox=.0145, K=.03, tris=52000, wblend=.08)}
+for n in sys.argv[1:]: m = importlib.import_module(n); P, pt = m.shapes(); studio.make(n, P, pt, m.paint, flex=m.FLEX, rig={k: v for k, v in m.RIG.items() if k in ('jaw', 'ex')}, size=int(os.environ.get('SIZE', 2048)), out=os.path.join(HERE, '..', 'assets', 'beasts'), **SPEC[n])

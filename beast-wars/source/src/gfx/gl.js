@@ -12,7 +12,15 @@ export class GL {
     const g = this.g, d = m.data(), vao = g.createVertexArray(); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, d.v, g.STATIC_DRAW);
     for (const [i, n, o] of [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 3, 10]]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 52, o * 4); } g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, d.i, g.STATIC_DRAW); g.bindVertexArray(null); return { vao, n: d.i.length };
   }
-  draw(m) { const g = this.g; g.bindVertexArray(m.vao); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_INT, 0); this.calls++; }
+  // A sculpted beast: packed points, four bones each, and two pictures
+  async sculpt(d) {
+    const g = this.g, t = atob(d.bin), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); const A = Object.fromEntries(d.arrays.map(([k, o, n, ty]) => [k, [b.subarray(o, o + n * { uint8: 1, int8: 1, uint16: 2, uint32: 4 }[ty]), ty]])), vao = g.createVertexArray(); g.bindVertexArray(vao);
+    for (const [i, k, n, ty, norm] of [[0, 'pos', 3, g.UNSIGNED_SHORT, true], [1, 'nor', 3, g.BYTE, true], [2, 'uv', 2, g.UNSIGNED_SHORT, true], [3, 'ji', 4, g.UNSIGNED_BYTE, false], [4, 'jw', 4, g.UNSIGNED_BYTE, true], [5, 'fx', 1, g.UNSIGNED_BYTE, true]]) { g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, A[k][0], g.STATIC_DRAW); g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, ty, norm, 0, 0); }
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, A.ix[0], g.STATIC_DRAW); g.bindVertexArray(null); const aniso = g.getExtension('EXT_texture_filter_anisotropic');
+    const pic = async (s) => { const img = await createImageBitmap(await (await fetch('data:image/webp;base64,' + s)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'flipY' }), x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, img); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); if (aniso) g.texParameterf(g.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); return x; };
+    return { vao, rig: d.rig, n: d.tris * 3, type: A.ix[1] === 'uint32' ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, lo: d.lo, size: d.hi.map((v, i) => v - d.lo[i]), col: await pic(d.col), ilm: await pic(d.ilm) };
+  }
+  draw(m) { const g = this.g; g.bindVertexArray(m.vao); g.drawElements(g.TRIANGLES, m.n, m.type || g.UNSIGNED_INT, 0); this.calls++; }
   full() { const g = this.g; g.bindVertexArray(this.empty); g.drawArrays(g.TRIANGLES, 0, 3); this.calls++; }
   tex(w, h, hdr = true) { const g = this.g, t = g.createTexture(), f = hdr && this.hdr; g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, f ? g.RGBA16F : g.RGBA8, w, h, 0, g.RGBA, f ? g.HALF_FLOAT : g.UNSIGNED_BYTE, null); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return t; }
   target(w, h, samples = 0, depth = false) {

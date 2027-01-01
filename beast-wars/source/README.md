@@ -1,11 +1,12 @@
 # Beast Wars
 
-**To play:** open https://leop89.github.io/Gaming/beast-wars/, or build it and open `dist/beast-wars.html`. It needs Chrome, Edge, Firefox or Safari from the last few years. Nothing is installed and it works offline.
+**To play:** double-click `Beast Wars.html`. It needs Chrome, Edge, Firefox or Safari from the last few years. Nothing is installed and it works offline.
 
 ## Changing it
 - `src/config.js` holds every balance number. `src/roster.js` holds the fighters' stats.
 - `src/sim` fight rules and computer opponent, `src/gfx` drawing, `src/audio` sound, `src/ui` pages and display.
 - Combos live in `COMBOS` in `src/config.js`; the Combos page and the practice coach read them from there.
+- Beasts: each one is sculpted and painted by a script in `art/` (shape, colours and skeleton). `python3 art/make.py quillow` rebuilds one into `assets/beasts`; it needs Python with `bpy` (Blender 5.3) and `numpy`. How they are lit is in `src/gfx/cel.js`.
 - Scenery: landmarks, railings and moving parts are in `src/gfx/scenery.js`; stone, wood, sea and lava are in `src/gfx/shaders.js`.
 - Battlefields: names, dangers and timing in `src/fields.js`, rules in `src/sim/hazards.js`, looks in `src/gfx/fields.js`.
 - Special blasts and second forms: `src/specials.js`.

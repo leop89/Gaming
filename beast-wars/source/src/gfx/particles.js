@@ -1,5 +1,5 @@
 // One pool of flat sprites for sparks, smoke, rings, marks, leaves and sky lanterns.
-export const K = { glow: 0, streak: 1, smoke: 2, ring: 3, scorch: 4, gring: 5, shade: 6, star: 7, leaf: 8, chunk: 9, lantern: 10, splash: 11 };
+export const K = { glow: 0, streak: 1, smoke: 2, ring: 3, scorch: 4, gring: 5, shade: 6, star: 7, leaf: 8, chunk: 9, lantern: 10, splash: 11, burst: 12, flame: 13 };
 const FL = 12, MAX = 1400;
 export class Particles {
   constructor(gl) { this.gl = gl; this.list = []; const g = gl.g; this.buf = g.createBuffer(); this.vao = g.createVertexArray(); this.arr = new Float32Array(MAX * FL); g.bindVertexArray(this.vao); g.bindBuffer(g.ARRAY_BUFFER, this.buf); g.bufferData(g.ARRAY_BUFFER, this.arr.byteLength, g.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, FL * 4, i * 16); g.vertexAttribDivisor(i, 1); } g.bindVertexArray(null); this.density = 1; }

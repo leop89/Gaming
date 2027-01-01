@@ -19,11 +19,11 @@ export function scene(id, t, time, h) {
     const sp = [236, 256, 272].filter((a) => t > a).length; if (t > 176) o.tint = [0.75, 0.75, 0.82]; if (sp) o.s = [1, 1 - sp * 0.012, 1]; if (t > 236 && t < 286) o.dy = Math.sin(t * 2.2) * 0.012 * sp; if (sp) o.light = [[0.7, 1, 0.85], sp * 1.2, 1.2]; remains(286, [0.6, 1, 0.8]);
   } else if (id === 'tallowmane') {
     const wax = seg(t, 124, 176), burn = seg(t, 200, 290), char = seg(t, 230, 300); o.tint = [lerp(1 + wax * 1.1, 0.13, char), lerp(1 + wax * 0.8, 0.1, char), lerp(1 + wax * 0.4, 0.1, char)]; o.s = [1 + wax * 0.06 - char * 0.09, 1 - char * 0.03, 1 + wax * 0.06 - char * 0.09];
-    if (t > 200 && t < 315) { for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.34 * k, y = ((i * 0.37) % 1) * h * 0.8, f = pop(seg(t, 200 + i * 5, 214 + i * 5)) * (0.75 + 0.3 * Math.sin(time * (17 + i) + i)) * (1 - 0.45 * seg(t, 285, 312)); add('flame', [Math.cos(a) * r, y, Math.sin(a) * r], i, [f * 1.1, f * (1 + 0.3 * Math.sin(time * 21 + i * 2)), f * 1.1]); } o.light = [[1, 0.5, 0.15], 5 * (0.8 + 0.2 * Math.sin(time * 19)) * (1 - 0.5 * burn), 1.4]; } remains(315, [1, 0.45, 0.12]);
+    if (t > 200 && t < 315) { o.fire = pop(seg(t, 200, 222)) * (1 - 0.5 * seg(t, 285, 312)); o.light = [[1, 0.5, 0.15], 5 * (0.8 + 0.2 * Math.sin(time * 19)) * (1 - 0.5 * burn), 1.4]; } remains(315, [1, 0.45, 0.12]);
   } else if (id === 'harrow') {
     squash([62, 88, 114, 140, 179, 203].reduce((q, a) => q + pulse(t, a, 9), 0)); const dr = seg(t, 240, 306); if (dr) { o.tint = [lerp(1, 0.28, dr), lerp(1, 0.28, dr), lerp(1, 0.32, dr)]; o.s = [1 - dr * 0.16, 1, 1 - dr * 0.16]; } remains(309, [1, 0.5, 0.15]);
     if (t > 228) { const lit = t > 326, g = pop(seg(t, 228, 242)) * 0.3; o.lamp = [lit ? 'lampLit' : 'lamp', g, dr]; }
   }
   return o;
 }
-export const sceneItems = (o, p, meshes, floor) => o.items.map(([n, q, yaw, s]) => ({ mesh: meshes[n], m: M.trs([p.x + q[0], (floor && n === 'rubble' ? 0 : p.y) + q[1], p.z + q[2]], yaw, s) }));
+export const sceneItems = (o, p, meshes, floor) => o.items.map(([n, q, yaw, s]) => ({ ink: true, mesh: meshes[n], m: M.trs([p.x + q[0], (floor && n === 'rubble' ? 0 : p.y) + q[1], p.z + q[2]], yaw, s) }));

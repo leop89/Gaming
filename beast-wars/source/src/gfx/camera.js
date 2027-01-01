@@ -8,8 +8,8 @@ export class Camera {
     const [a, b] = f, mid = [(a.x + b.x) / 2, 0, (a.z + b.z) / 2], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
     if (d > 0.4) { let p = [-dz / d, 0, dx / d]; if (V.dot(p, this.n) < 0) p = V.mul(p, -1); this.n = this.snap ? p : V.norm(V.mix(this.n, p, 1 - Math.exp(-this.speed * 0.9 * dt))); }
     if (mode === 'menu') { const t = time * 0.09; return { e: [Math.cos(t) * 11, 2.5 + Math.sin(t * 1.7) * 0.8, Math.sin(t) * 11], a: [mid[0] * 0.5, 1.4, mid[2] * 0.5] }; }
-    const hi = Math.max(a.y + a.h, b.y + b.h), lo = Math.min(a.y, b.y), tall = Math.max(a.h, b.h), dist = clamp(2.5 + d * 0.62 + Math.max(0, hi - lo - 2.2) * 1.15 + (tall - 1.6) * 1.2, 4.5, 16);
-    const y = hi - lo > 2.8 ? (hi + lo) * 0.5 + 0.25 : (hi + lo) * 0.275 + 0.5 + Math.max(0, lo) * 0.45; let e = V.add(mid, V.mul(this.n, dist)); e[1] = 0.95 + dist * 0.075 + lo * 0.6; const r = Math.hypot(e[0], e[2]); if (r > 16.6) { e[0] *= 16.6 / r; e[2] *= 16.6 / r; } return { e, a: [mid[0], y, mid[2]], keep: f };
+    const hi = Math.max(a.y + a.h, b.y + b.h), lo = Math.min(a.y, b.y), tall = Math.max(a.h, b.h), dist = clamp(2.2 + d * 0.6 + Math.max(0, hi - lo - 2.2) * 1.45 + (tall - 1.6) * 0.95 + Math.max(0, tall - 2.2) * 1.5, 3.9, 16);
+    const y = hi - lo > 2.8 ? (hi + lo) * 0.5 + 0.25 : (hi + lo) * 0.275 + 0.5 + Math.max(0, tall - 2.2) * 0.35 + Math.max(0, lo) * 0.45; let e = V.add(mid, V.mul(this.n, dist)); e[1] = 0.72 + dist * 0.07 + lo * 0.6; const r = Math.hypot(e[0], e[2]); if (r > 16.6) { e[0] *= 16.6 / r; e[2] *= 16.6 / r; } return { e, a: [mid[0], y, mid[2]], keep: f };
   }
   // Backs away quickly when a fighter nears the edge of the picture
   hold(f, asp, dt) {

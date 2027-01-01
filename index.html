@@ -13,33 +13,62 @@
   a.game b { display: block; font-size: 22px; letter-spacing: 2px; }
   a.game span { color: #f2b51d; font-size: 13px; letter-spacing: 3px; }
   a.game p { color: #b9c0c6; font-size: 14px; line-height: 1.5; margin: 10px 0 0; }
-  small { display: block; margin-top: 18px; color: #6c7278; font-size: 12px; }
+  small { display: block; margin-top: 18px; color: #8d959c; font-size: 13px; line-height: 1.5; }
+  a.game + a.game { margin-top: 14px; }
+  a.game:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  h2 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; color: #fff; }
+  .lead { color: #b9c0c6; font-size: 15px; line-height: 1.5; margin: 0 0 18px; }
+  section + section { margin-top: 52px; padding-top: 44px; border-top: 1px solid #2a3037; }
+  .notice { margin: 14px 0 18px; padding: 18px 22px; background: #12283a; color: #dcebf7; font-size: 15px; line-height: 1.5; }
+  .notice strong { font-size: 17px; color: #fff; }
+  .notice p { margin: 6px 0; }
+  .notice ul { margin: 0; padding-left: 20px; }
+  .unreal a.game { border-left-color: #5cb8ff; }
+  .unreal a.game span { color: #5cb8ff; }
+  .unreal a.game em { display: inline-block; margin-top: 12px; padding: 3px 10px; background: #12283a; color: #a9d8ff; font-style: normal; font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
   <h1>GAMES</h1>
+  <section aria-labelledby="browser">
+    <h2 id="browser">Browser games</h2>
+    <p class="lead">Free to play right now. No password, nothing to install.</p>
   <a class="game" href="rampage/">
     <b>RAMPAGE</b><span>5TH AVENUE</span>
     <p>The lab chimps are loose in Manhattan. Keep running down 5th Avenue, hold off the waves and protect the farmers.</p>
   </a>
-  <a class="game" href="rampage-unreal/" style="margin-top:14px">
-    <b>RAMPAGE</b><span>UNREAL EDITION</span>
-    <p>The big version: twelve kinds of ape, a giant hammer and a cosmic ray gun. Streamed from the owner's computer, so you need a password.</p>
-  </a>
-  <a class="game" href="beast-wars/" style="margin-top:14px">
+  <a class="game" href="beast-wars/">
     <b>BEAST WARS</b><span>3D ARENA FIGHTER</span>
     <p>Six killers, one mountain. Chain strikes, fire beams and win the festival, alone or with a friend on one keyboard.</p>
   </a>
-  <a class="game" href="mecha-kaiju/" style="margin-top:14px">
+  <a class="game" href="mecha-kaiju/">
     <b>MECHA KAIJU</b><span>メカ怪獣</span>
     <p>Giant machines and giant monsters on one small Japanese island city you can knock down. Alone, or with a friend on one keyboard.</p>
   </a>
-  <a class="game" href="birdwatch/" style="margin-top:14px">
-    <b>BIRDWATCH</b><span>FIRST-PERSON HORROR</span>
-    <p>A sunny bird photo walk, until the storm. Then something follows you in the dark. Streamed from the owner's computer, so you need a password.</p>
-  </a>
   <small>Best in Chrome or Edge on a computer with a mouse. RAMPAGE first loads about 45 MB; Beast Wars about 4 MB, MECHA KAIJU about 11 MB. MECHA KAIJU also has phone controls.</small>
+  </section>
+  <section class="unreal" aria-labelledby="unreal">
+    <h2 id="unreal">Unreal Engine games</h2>
+    <div class="notice">
+      <strong>These only work when the owner is streaming.</strong>
+      <p>They are big Windows games that run on the owner's computer, and you play them in your browser. You need two things:</p>
+      <ul>
+        <li>The password, from the person who invited you</li>
+        <li>The owner's computer switched on and streaming</li>
+      </ul>
+    </div>
+  <a class="game" href="rampage-unreal/">
+    <b>RAMPAGE</b><span>UNREAL EDITION</span>
+    <p>The big version: twelve kinds of ape, a giant hammer and a cosmic ray gun.</p>
+    <em>Password needed</em>
+  </a>
+  <a class="game" href="birdwatch/">
+    <b>BIRDWATCH</b><span>FIRST-PERSON HORROR</span>
+    <p>A sunny bird photo walk, until the storm. Then something follows you in the dark.</p>
+    <em>Password needed</em>
+  </a>
+  </section>
 </main>
 </body>
 </html>

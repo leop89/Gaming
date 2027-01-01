@@ -16,6 +16,13 @@ const STRIKES = {
   butt: [P({ ch: [-0.4, 0, 0], hd: [-0.3, 0, 0], hip: [0, -0.08, -0.1], hL: [0.5, -0.3, -0.2], hR: [0.5, -0.3, -0.2] }), P({ ch: [0.75, 0, 0], hipR: [0.35, 0, 0], hd: [0.35, 0, 0], hip: [0, -0.16, 0.36], hL: [0.5, -0.5, -0.35], hR: [0.5, -0.5, -0.35], fL: [0.15, 0, 0.6, 0], fR: [0.15, 0, -0.5, 0.4] })],
   wing: [P({ ex: [0.9, 0.3], hL: [0.6, 0.3, 0], hR: [0.6, 0.3, 0], ch: [-0.2, 0, 0] }), P({ ex: [-1.35, -0.1], hL: [0, 0, 0.9], hR: [0, 0, 0.9], ch: [0.35, 0, 0], hip: [0, -0.05, 0.25], hd: [-0.2, 0, 0], fL: [0.1, 0, 0.45, 0] })],
   spin: [P({ root: [0, -0.9, 0], hL: [0.7, 0, 0], hR: [0.7, 0, 0], hip: [0, -0.18, 0] }), P({ root: [0, 6.28, 0], hR: [0.1, 0.1, 0.95], hL: [0.9, 0, 0.1], hip: [0, -0.06, 0.15], ch: [0.1, 0.4, 0] })],
+  elbow: [P({ hR: [0.5, 0.3, -0.3], ch: [0, -0.7, 0], hip: [0, -0.1, -0.05] }), P({ hR: [-0.35, 0.28, 0.42], ch: [0.25, 1.05, 0], hipR: [0, 0.5, 0], hd: [0, -1.1, 0], hip: [0, -0.18, 0.32], fL: [0.1, 0, 0.58, 0], hL: [0.3, -0.3, 0.1] })],
+  knee: [P({ hL: [-0.1, 0.5, 0.7], hR: [-0.1, 0.5, 0.7], hip: [0, -0.1, -0.1], ch: [-0.2, 0, 0], fR: [0.05, 0.1, -0.4, 0.5] }), P({ hL: [0.05, -0.1, 0.5], hR: [0.05, -0.1, 0.5], hip: [0, 0.06, 0.28], ch: [0.35, 0, 0], hipR: [-0.35, 0, 0], fR: [-0.05, 0.62, 0.52, 0.9], fL: [0, 0, -0.1, 0.5] })],
+  back: [P({ root: [0, -0.4, 0], hL: [-0.3, 0.1, 0.4], ch: [0, 0.5, 0], hip: [0, -0.16, 0] }), P({ root: [0, 6.28, 0], hL: [0.75, 0.18, 0.72], hR: [0.5, -0.3, -0.3], ch: [0.1, -0.9, 0], hd: [0, 0.8, 0], hip: [0, -0.12, 0.2], fL: [0.12, 0, 0.4, 0] })],
+  round: [P({ root: [0, 0.5, 0], fR: [0.5, 0.5, -0.2, 0.2], ch: [0, -0.4, 0], hip: [0, -0.06, 0] }), P({ root: [0, -0.35, 0], fR: [-0.35, 1.12, 0.95, -0.4], hipR: [-0.3, 0.3, 0.45], ch: [-0.15, 0.3, -0.35], hd: [0.2, -0.1, -0.2], hip: [0, 0.05, 0.1], hL: [0.3, 0.2, 0.4], hR: [0.8, -0.3, -0.5], fL: [0.05, 0, 0, 0.2] })],
+  axe: [P({ fR: [-0.05, 1.75, 0.5, -0.5], hipR: [-0.6, 0.1, 0], ch: [-0.2, 0, 0], hd: [0.5, 0, 0], hip: [0, 0.08, 0], hL: [0.6, -0.3, 0], hR: [0.6, -0.3, 0] }), P({ fR: [-0.08, 0.5, 1.05, -0.9], hipR: [0.1, 0.2, 0], ch: [0.5, 0.1, 0], hd: [-0.2, 0, 0], hip: [0, -0.16, 0.2], hL: [0.7, -0.1, -0.3], hR: [0.7, -0.2, -0.3] })],
+  drop: [P({ hip: [0, -0.1, 0], fL: [0.05, 0.5, 0.1, 0.3], fR: [0.05, 0.5, 0.1, 0.3], ch: [0.4, 0, 0], hL: [0.3, 0, 0.3], hR: [0.3, 0, 0.3] }), P({ root: [-1.15, 0, 0], ry: 0.15, fL: [-0.02, 0.18, 0.98, -0.3], fR: [-0.02, 0.1, 0.94, -0.3], hipR: [0.2, 0, 0], ch: [0.1, 0, 0], hd: [0.5, 0, 0], hL: [0.6, 0.2, -0.3], hR: [0.6, 0.2, -0.3] })],
+  palms: [P({ hL: [0.25, -0.3, -0.2], hR: [0.25, -0.3, -0.2], hip: [0, -0.24, -0.1], ch: [0.1, 0, 0] }), P({ hL: [-0.12, 0.05, 1], hR: [-0.12, 0.05, 1], hip: [0, -0.26, 0.34], ch: [0.35, 0, 0], hd: [-0.25, 0, 0], fL: [0.15, 0, 0.7, 0], fR: [0.15, 0, -0.5, 0.4], jaw: 0.6 })],
   trip: [P({ hip: [0, -0.3, 0], fR: [0.35, 0.05, -0.35, 0.3], ch: [0.35, -0.3, 0], hL: [0.3, -0.5, 0.4] }), P({ hip: [0, -0.46, 0.02], root: [0, 0.5, 0], fR: [-0.1, 0.08, 1.05, -0.5], fL: [0.12, 0, -0.1, 0], ch: [0.1, 0.3, -0.2], hL: [0.7, -0.5, -0.2], hR: [0.6, -0.8, -0.1], hd: [0, -0.4, 0] })],
   spike: [P({ hL: [-0.05, 0.98, -0.1], hR: [-0.05, 0.98, -0.1], ch: [-0.55, 0, 0], hipR: [-0.2, 0, 0], fL: [0.1, 0.35, -0.2, 0.5], fR: [0.1, 0.3, -0.3, 0.5] }), P({ hL: [-0.12, -0.55, 0.85], hR: [-0.12, -0.55, 0.85], ch: [0.85, 0, 0], hipR: [0.35, 0, 0], hd: [-0.4, 0, 0], fL: [0.1, 0.3, 0.2, 0.3], fR: [0.1, 0.4, -0.2, 0.5] })],
 };
@@ -26,8 +33,17 @@ const STYLE = {
 };
 for (const k in STYLE) Object.assign(STYLE[k], { rush: 'cross', lift: 'upper', sweep: 'trip', a1: 'jab', a2: 'kick', a3: 'spin', spike: 'spike' });
 STYLE.brackjaw.rush = 'butt'; STYLE.harrow.rush = 'butt'; STYLE.skirl.a2 = 'high'; STYLE.vesper.rush = 'wing'; STYLE.tallowmane.a2 = 'butt';
+// Each string has three faces, so pressing the same button does not look the same twice
+const ALT = {
+  quillow: [{ q1: 'elbow', q2: 'back', q3: 'knee', q4: 'axe', heavy: 'palms', smash: 'round' }, { q1: 'cross', q2: 'kick', q3: 'round', q4: 'drop', heavy: 'axe', smash: 'knee' }],
+  vesper: [{ q1: 'high', q2: 'round', q3: 'back', q4: 'axe', heavy: 'round', smash: 'wing' }, { q1: 'knee', q2: 'wing', q3: 'elbow', q4: 'drop', heavy: 'axe', smash: 'high' }],
+  brackjaw: [{ q1: 'hook', q2: 'elbow', q3: 'palms', q4: 'sweep', heavy: 'palms', smash: 'upper' }, { q1: 'elbow', q2: 'hook', q3: 'knee', q4: 'butt', heavy: 'butt', smash: 'sweep' }],
+  skirl: [{ q1: 'round', q2: 'kick', q3: 'axe', q4: 'drop', heavy: 'axe', smash: 'round' }, { q1: 'high', q2: 'back', q3: 'round', q4: 'spin', heavy: 'drop', smash: 'high' }],
+  tallowmane: [{ q1: 'knee', q2: 'elbow', q3: 'round', q4: 'palms', heavy: 'palms', smash: 'axe' }, { q1: 'elbow', q2: 'back', q3: 'knee', q4: 'upper', heavy: 'axe', smash: 'butt' }],
+  harrow: [{ q1: 'elbow', q2: 'hook', q3: 'knee', q4: 'palms', heavy: 'palms', smash: 'axe' }, { q1: 'hook', q2: 'back', q3: 'cross', q4: 'sweep', heavy: 'butt', smash: 'sweep' }],
+};
 // The signature rush: which blows it is built from, and what it ends on
-const RUSH = { quillow: ['jab', 'cross', 'kick', 'cross', 'jab', 'kick', 'cross', 'spin'], vesper: ['high', 'wing', 'jab', 'cross', 'high', 'jab', 'cross', 'wing'], brackjaw: ['cross', 'hook', 'cross', 'hook', 'butt', 'hook', 'cross', 'sweep'], skirl: ['kick', 'high', 'kick', 'high', 'kick', 'high', 'kick', 'spin'], tallowmane: ['jab', 'upper', 'jab', 'cross', 'butt', 'jab', 'cross', 'upper'], harrow: ['butt', 'hook', 'cross', 'butt', 'hook', 'cross', 'hook', 'sweep'] };
+const RUSH = { quillow: ['elbow', 'cross', 'knee', 'hook', 'round', 'jab', 'kick', 'spin'], vesper: ['high', 'wing', 'elbow', 'round', 'knee', 'jab', 'axe', 'wing'], brackjaw: ['hook', 'elbow', 'cross', 'knee', 'butt', 'hook', 'elbow', 'palms'], skirl: ['kick', 'high', 'round', 'kick', 'axe', 'high', 'round', 'drop'], tallowmane: ['elbow', 'upper', 'knee', 'cross', 'butt', 'elbow', 'round', 'upper'], harrow: ['butt', 'hook', 'elbow', 'knee', 'hook', 'cross', 'butt', 'sweep'] };
 function flurry(out, f) {
   const m = MOVES.flurry, b = m.multi, n = Math.min(f.beats || 0, b.length - 1), l = RUSH[f.def.id], prev = n ? b[n - 1] : 0, k = clamp((f.t - prev) / (b[n] - prev), 0, 1);
   if (f.beats >= b.length) { const e = clamp((f.t - b[7] - 4) / 14, 0, 1); mixPose(out, STRIKES[l[7]][1], S, smooth(e)); if (l[7] === 'spin') out[POSE.root[0] + 1] = Math.PI * 2; return out; }
@@ -76,6 +92,12 @@ const X = {
   wave: P({ hR: [0.45, 0.88, 0.1], hL: [0.15, -0.85, 0], ch: [-0.08, 0, 0.08], hipR: [0, 0, 0], hd: [-0.3, 0, 0.1], hip: [0, 0, 0], fL: [0.08, 0, 0.05, 0], fR: [0.08, 0, -0.05, 0] }),
 };
 X.gut = P({ ch: [0.75, 0, 0], hipR: [0.25, 0, 0], hd: [0.15, 0, 0], hip: [0, -0.1, -0.24], hL: [-0.1, -0.5, 0.45], hR: [-0.1, -0.55, 0.42], jaw: 0.6, fL: [0.1, 0.03, 0.2, 0.3], fR: [0.12, 0.05, -0.1, 0.4] }); X.turn = P({ hipR: [0, 0.8, 0], ch: [-0.1, 0.7, 0.25], hd: [-0.2, 0.7, 0.3], hip: [0, -0.1, -0.12], hL: [0.8, 0.1, 0.3], hR: [0.7, 0.3, -0.3], jaw: 0.4, fR: [0.25, 0, -0.35, 0] });
+// How each beast throws itself forward: quills first, corkscrew, shoulder, blade-arm, horns, charge
+const DASH = {
+  quillow: P({ root: [0.75, 0, 0], ch: [0.5, 0, 0], hd: [-0.2, 0, 0], hip: [0, -0.1, 0], hL: [-0.1, -0.1, 0.4], hR: [-0.1, -0.1, 0.4], fL: [0.05, 0.35, 0.1, 0.5], fR: [0.05, 0.3, -0.2, 0.8] }), vesper: P({ root: [1.05, 0, 0], ry: 0.12, hL: [0.1, 0.6, -0.5], hR: [0.1, 0.6, -0.5], hd: [-0.8, 0, 0], fL: [0, 0.1, -0.5, 1], fR: [0, 0.14, -0.55, 1], ex: [-1.1, 0] }),
+  brackjaw: P({ root: [0.35, 0, 0], ch: [0.35, 0.95, 0], hd: [-0.2, -0.8, 0], hip: [0, -0.14, 0.05], hL: [0.1, 0.1, 0.35], hR: [0.2, -0.4, -0.4], fL: [0.2, 0.05, 0.5, 0], fR: [0.2, 0.15, -0.55, 0.8] }), skirl: P({ root: [0.55, 0, 0], ch: [0.2, -0.8, 0], hd: [-0.45, 0.7, 0], hL: [-0.1, 0.25, 0.98], hR: [0.95, 0.35, -0.6], fL: [0, 0.1, 0.6, 0.1], fR: [0, 0.2, -0.85, 1] }),
+  tallowmane: P({ root: [0.6, 0, 0], ch: [0.55, 0, 0], hd: [0.45, 0, 0], hL: [0.35, -0.4, -0.75], hR: [0.35, -0.4, -0.75], fL: [0.05, 0.1, 0.45, 0.2], fR: [0.05, 0.22, -0.6, 0.9] }), harrow: P({ root: [0.5, 0, 0], ch: [0.55, 0, 0], hd: [0.5, 0, 0], hL: [0.5, -0.7, 0.35], hR: [0.5, -0.7, 0.35], fL: [0.2, 0.05, 0.5, 0], fR: [0.2, 0.2, -0.5, 0.7], jaw: 0.6 }),
+};
 const WIN = { quillow: 'cheer', vesper: 'spread', brackjaw: 'proud', skirl: 'wave', tallowmane: 'snapDown', harrow: 'pullUp' };
 const POSEOF = (n) => X[n] || A[n];
 function finisherPose(out, f, t) {
@@ -103,9 +125,9 @@ function locomote(out, f, time, spd, run) {
   return out;
 }
 function strike(out, f) {
-  const m = MOVES[f.move], n = f.move === 'chase1' ? 'upper' : f.move === 'chase2' ? 'spike' : STYLE[f.def.id][f.move], [w, c] = STRIKES[n], t = f.t;
+  const m = MOVES[f.move], n = f.move === 'chase1' ? 'upper' : f.move === 'chase2' ? 'spike' : (f.face3 ? ALT[f.def.id][f.face3 - 1][f.move] : null) || STYLE[f.def.id][f.move], [w, c] = STRIKES[n], t = f.t;
   const s0 = m.startup * 0.6, s1 = m.startup + 1, s2 = m.startup + m.active + 3, end = m.startup + m.active + m.recover;
-  const idle = STAND[f.def.id]; if (t < s0) mixPose(out, idle, w, smooth(t / s0) * 1.12); else if (t < s1) { const k = clamp((t - s0) / (s1 - s0), 0, 1); mixPose(out, w, c, k * k * k * 1.08); } else if (t < s2) { const q = (t - s1) / (s2 - s1); mixPose(out, w, c, 1.13 - 0.13 * smooth(q)); } else { mixPose(out, c, idle, smooth((t - s2) / (end - s2))); if (n === 'spin') out[POSE.root[0] + 1] = Math.PI * 2; }
+  const idle = STAND[f.def.id]; if (t < s0) mixPose(out, idle, w, smooth(t / s0) * 1.12); else if (t < s1) { const k = clamp((t - s0) / (s1 - s0), 0, 1); mixPose(out, w, c, k * k * k * 1.08); } else if (t < s2) { const q = (t - s1) / (s2 - s1); mixPose(out, w, c, 1.13 - 0.13 * smooth(q)); } else { mixPose(out, c, idle, smooth((t - s2) / (end - s2))); if (n === 'spin' || n === 'back') out[POSE.root[0] + 1] = Math.PI * 2; }
   if (!f.grounded) { out[POSE.fL[0] + 1] += 0.18; out[POSE.fR[0] + 1] += 0.22; } return out;
 }
 // Returns [target pose, how quickly to reach it]
@@ -113,7 +135,10 @@ function target(f, time, spd) {
   const o = tmp;
   switch (f.st) {
     case 'atk': return [f.move === 'flurry' ? flurry(o, f) : strike(o, f), 60];
-    case 'dash': return [f.dashDir > 0 ? A.dashF : A.dashB, 26]; case 'guard': return [A.guard, 34]; case 'gather': o.set(A.gather); o[POSE.hip[0]] = Math.sin(time * 55) * 0.006; return [o, 14];
+    case 'dash': o.set(f.dashDir > 0 ? DASH[f.def.id] || A.dashF : A.dashB); if (f.dashDir > 0 && f.def.id === 'vesper') o[POSE.root[0] + 2] = f.t * 0.42; if (f.dashDir < 0 && !f.grounded) o[POSE.root[0]] = -Math.min(1, f.t / 13) * 6.28; return [o, f.dashDir < 0 && !f.grounded ? 60 : 30];
+    case 'run': { const ph = (f.stepDist / (f.def.height * 0.9)) * Math.PI; o.set(A.dashF); o[POSE.root[0]] = 0.5; for (const [k, q] of [[POSE.fL[0], 0], [POSE.fR[0], Math.PI]]) { o[k + 1] = Math.max(0, -Math.sin(ph + q)) * 0.5 + 0.02; o[k + 2] = Math.cos(ph + q) * 0.75; o[k + 3] = Math.max(0, -Math.sin(ph + q)); } return [o, 32]; }
+    case 'sway': { const r = f.sideDir * (1 - Math.abs(f.t / 15 - 0.45)); o.set(A.blink); o[POSE.root[0] + 2] = r * 0.55; o[POSE.ch[0] + 2] = r * 0.3; o[POSE.hip[0] + 1] = -0.26; o[POSE.fL[0]] = 0.34; o[POSE.fR[0]] = 0.34; return [o, 42]; }
+    case 'special': { const q = f.sp?.kind, c = f.t < 15; return [c ? (q === 'rain' || q === 'comet' ? X.pullUp : q === 'mines' ? A.crouch : q === 'orbit' ? A.gather : q === 'wave' ? X.pullUp : q === 'swarm' ? A.gather : A.aim) : q === 'rain' || q === 'wave' || q === 'comet' ? X.pullDown : q === 'mines' || q === 'orbit' ? X.spread : q === 'blades' ? X.swipeB : q === 'swarm' ? A.roar : A.fire, c ? 20 : 46]; } case 'guard': return [A.guard, 34]; case 'gather': o.set(A.gather); o[POSE.hip[0]] = Math.sin(time * 55) * 0.006; return [o, 14];
     case 'stun': { // snap to the blow, then sag; high, low and turning blows all read differently
       const v = (f.hitN || 0) % 4, base = v === 0 ? A.hitA : v === 1 ? A.hitB : v === 2 ? X.gut : X.turn, sag = clamp(f.t / 22, 0, 1); mixPose(o, base, STAND[f.def.id], sag * sag * 0.45); return [o, f.t < 5 ? 70 : 18]; }
     case 'dazed': o.set(X.dazed); o[POSE.hip[0]] += Math.sin(time * 2.3) * 0.09; o[POSE.ch[0] + 2] += Math.sin(time * 2.3 - 0.6) * 0.24; o[POSE.ch[0]] += Math.sin(time * 1.7) * 0.12; o[POSE.hd[0] + 2] += Math.sin(time * 2.3 - 1.3) * 0.38; o[POSE.hd[0]] += Math.cos(time * 2.3) * 0.2; o[POSE.fL[0] + 2] += Math.sin(time * 1.15) * 0.05; return [o, 9];
@@ -123,7 +148,7 @@ function target(f, time, spd) {
     case 'ko': return [f.grounded ? A.lie : A.fly, f.grounded ? 14 : 20]; case 'down': return [A.lie, 20]; case 'rise': return [f.t < 11 ? A.crouch : STAND[f.def.id], 13];
     case 'beam': return f.t < BEAM.charge ? [A.aim, 13] : f.t < BEAM.charge + BEAM.fire ? [A.fire, 45] : [S, 9];
     case 'clash': o.set(A.fire); o[POSE.hip[0]] = Math.sin(time * 60) * 0.008; o[POSE.hip[0] + 1] = -0.26; return [o, 30];
-    case 'kindle': return [f.t < 30 ? A.gather : A.roar, f.t < 30 ? 14 : 34];
+    case 'kindle': { const two = f.tier === 2, c = f.t < 30; o.set(c ? (two ? A.crouch : A.gather) : A.roar); if (c) { o[POSE.hip[0]] += Math.sin(time * 70) * (two ? 0.014 : 0.007); if (two) { o[POSE.hL[0] + 1] = -0.2; o[POSE.hR[0] + 1] = -0.2; } } else if (two) { o[POSE.ch[0]] -= 0.15; o[POSE.jaw[0]] = 0.85; o[POSE.hip[0] + 1] += 0.04; } return [o, c ? 14 : 38]; }
     case 'blast': if (f.t < TIMES.blast - 1) return [A.aim, 22]; return [f.blasts % 2 ? A.shot : A.shot2, 48];
     default: if (f.taunt) { o.set(A.roar); o[POSE.jaw[0]] = 0.75; o[POSE.ch[0] + 1] += Math.sin(time * 34) * 0.04; o[POSE.hd[0] + 1] += Math.sin(time * 41) * 0.05; return [o, 20]; } if (!f.grounded) return [f.v.y > 0 ? A.rise : A.fall, 14]; return [locomote(o, f, time, spd), 20];
   }

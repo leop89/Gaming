@@ -1,5 +1,6 @@
 // One fight between two fighters: hits, blasts, beams, clashes, gifts, clock and result.
 import { FPS, ARENA, FIGHT, MOVES, BEAM, TIMES, GIFTS, GIFT_RULES, SCORE, COMBOS } from '../config.js';
+import { Battlefield } from './hazards.js';
 import { Fighter, emptyInput } from './fighter.js';
 import { DAZE, FINISH, Sequence } from './finish.js';
 import { rng, clamp } from '../util.js';
@@ -12,7 +13,7 @@ export class Fight {
     this.rand = rng(opts.seed ?? 1); this.events = [];
     this.shots = []; this.gifts = []; this.clash = null; this.freeze = 0; this.frame = 0; this.id = 0;
     this.phase = this.opts.intro ? 'intro' : 'fight'; this.phaseT = 0; this.time = this.opts.timeLimit;
-    this.nextGift = GIFT_RULES.first; this.result = null; this.slow = 0;
+    this.field = new Battlefield(this, this.opts.field); this.nextGift = GIFT_RULES.first; this.result = null; this.slow = 0;
   }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   drain() { const e = this.events; this.events = []; return e; }
@@ -36,7 +37,7 @@ export class Fight {
     this.f.forEach((f, i) => f.step(live ? inputs[i] : emptyInput(), this.f[1 - i], this));
     this.separate();
     if (this.clash) this.stepClash(inputs); else this.stepBeams();
-    this.stepShots(); this.stepGifts(live);
+    this.field.step(live); this.stepShots(); this.stepGifts(live);
     if (this.phase === 'finisher') this.stepFinisher(); else if (this.fin?.done && this.fin.t < FINISH[this.fin.id].len + 40) this.fin.t++;
     if (this.phase === 'ending' && this.phaseT > 170) { this.phase = 'done'; this.emit('done'); }
   }
@@ -66,6 +67,7 @@ export class Fight {
   /* ---- being hit ---- */
   strike(a, b, m, big = false) {
     const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z, d = Math.hypot(dx, dz) || 0.001;
+    if (b.st === 'sway' && b.t < 11 && d < m.reach * a.def.reach + a.def.radius + b.def.radius + 0.4) { if (!b.evaded) { b.evaded = true; b.addGlow(9); this.slow = Math.max(this.slow, 15); this.emit('evade', { who: b.index }); } return false; }
     if (b.safe || d > m.reach * a.def.reach + a.def.radius * 0.6 + b.def.radius || Math.abs(b.center - a.center) > 1.7) return false;
     if (d > 0.6 && (dx * a.lock.x + dz * a.lock.z) / d < 0.6) return false;
     return this.hurt(a, b, { ...m, kind: big || m.breaks || a.move.startsWith('chase') || a.move === 'q4' ? 'heavy' : 'quick' }, { x: dx / d, z: dz / d });
@@ -116,7 +118,7 @@ export class Fight {
   }
   /* ---- finishers ---- */
   daze(a, b) {
-    this.phase = 'finish'; this.phaseT = 0; this.freeze = 18; this.seq = new Sequence(); this.fin = { who: a.index, t: 0, id: a.def.id }; this.shots = []; this.clash = null;
+    this.phase = 'finish'; this.phaseT = 0; this.freeze = 18; this.seq = new Sequence(); this.fin = { who: a.index, t: 0, id: a.def.id }; this.shots = []; this.field.live = []; this.clash = null;
     for (const f of this.f) { f.beam = null; f.queued = null; f.endCombo(); f.kindled = 0; }
     b.set('dazed'); b.v = { x: 0, y: 0, z: 0 }; this.emit('dazed', { who: b.index, by: a.index });
   }
@@ -130,6 +132,7 @@ export class Fight {
     this.phase = 'finisher'; this.phaseT = 0; const r = Math.hypot(b.p.x, b.p.z); if (r > 5.5) { b.p.x *= 5.5 / r; b.p.z *= 5.5 / r; }
     const from = { ...a.p }, ux = -b.dir.x, uz = -b.dir.z, gap = d.gap + a.def.radius * 0.5 + b.def.radius * 0.5; a.p = { x: b.p.x - ux * gap, y: 0, z: b.p.z - uz * gap }; b.p.y = 0;
     for (const f of this.f) { f.v = { x: 0, y: 0, z: 0 }; f.grounded = true; f.prev = { ...f.p }; } a.face(b); b.face(a); a.set('finisher'); b.set('held'); this.fin = { who: a.index, t: 0, id: a.def.id, dir: { ...a.dir }, gap, done: false }; this.gifts = [];
+    for (const q of this.field.pillars) if (q.up && Math.hypot(q.x - b.p.x, q.z - b.p.z) < 4.6) this.field.smash(q);
     this.emit('blink', { who: a.index, from, to: { ...a.p } }); this.emit('finisher', { who: a.index, name: d.name });
   }
   stepFinisher() {
@@ -176,25 +179,48 @@ export class Fight {
     }
     this.emit('shoot', { who: a.index });
   }
+  // Lays out the shots of a special blast; stepShots then flies each kind its own way
+  castSpecial(a, b, d) {
+    const mine = { id: 0, by: a.index, life: 130, t: 0, d, k: { speed: d.speed || 0, dmg: d.dmg, home: d.home || 0, size: d.size } }, r = this.rand, h = a.p.y + a.def.height * 0.6, front = (q, y = h) => ({ x: a.p.x + a.dir.x * q, y, z: a.p.z + a.dir.z * q });
+    const aim = (p, turn, sp) => { const c = Math.cos(turn), s = Math.sin(turn), l = Math.max(0.6, Math.hypot(b.p.x - p.x, b.p.z - p.z)); return { x: (a.dir.x * c - a.dir.z * s) * sp, y: clamp(((b.center - p.y) / l) * sp, -14, 14), z: (a.dir.x * s + a.dir.z * c) * sp }; };
+    const put = (o) => { const s = { ...mine, id: ++this.id, k: { ...mine.k }, wait: 0, ...o }; s.prev = { ...s.p }; this.shots.push(s); };
+    for (let i = 0; i < d.n; i++) {
+      const mid = i - (d.n - 1) / 2, a0 = (i / d.n) * Math.PI * 2;
+      if (d.kind === 'fan') { const p = front(a.def.radius + 0.5, h + (i % 3) * 0.16 - 0.16); put({ p, v: aim(p, mid * d.spread, d.speed * (1 - Math.abs(mid) * 0.02)) }); }
+      else if (d.kind === 'comet') { const p = front(a.def.radius + 0.6); put({ p, v: aim(p, 0, d.speed), big: true }); }
+      else if (d.kind === 'blades') { const p = front(a.def.radius + 0.5); put({ p, v: aim(p, mid * 0.9, d.speed), wait: i * 5, big: true }); }
+      else if (d.kind === 'wave') { const p = front(a.def.radius + 0.6, 0.45), v = aim(p, mid * (d.spread || 0), d.speed); v.y = 0; put({ p, v, ground: true, big: true }); }
+      else if (d.kind === 'swarm') { const p = front(0.2, h + 0.5), side = i % 2 ? 1 : -1; put({ p, v: { x: -a.dir.z * side * (5 + i) + a.dir.x * 2, y: 4 + (i % 3) * 2, z: a.dir.x * side * (5 + i) + a.dir.z * 2 }, wait: i * d.gap, late: 9 }); }
+      else if (d.kind === 'orbit') put({ p: { x: a.p.x, y: h, z: a.p.z }, v: { x: 0, y: 0, z: 0 }, orbit: d.hold + i * 3, a0, life: 130 + d.hold + i * 3 });
+      else if (d.kind === 'mines') { const c = Math.PI * 0.9 * (d.n > 1 ? i / (d.n - 1) - 0.5 : 0), q = 2.3 + (i % 2) * 0.9, x = a.p.x + (a.dir.x * Math.cos(c) - a.dir.z * Math.sin(c)) * q, z = a.p.z + (a.dir.x * Math.sin(c) + a.dir.z * Math.cos(c)) * q, l = Math.hypot(x, z), m = l > 9.2 ? 9.2 / l : 1; put({ p: { x: x * m, y: 0.3, z: z * m }, v: { x: 0, y: 0, z: 0 }, mine: 26, life: d.life, big: true }); }
+      else if (d.kind === 'rain') { const q = i ? r() * d.scatter : 0, c = r() * 6.283; put({ p: { x: b.p.x + Math.cos(c) * q + b.v.x * 0.25, y: 10, z: b.p.z + Math.sin(c) * q + b.v.z * 0.25 }, v: { x: 0, y: -24, z: 0 }, wait: 16 + i * d.gap, drop: true }); this.emit('aimed', { at: { ...this.shots.at(-1).p, y: 0 }, by: a.index, wait: 16 + i * d.gap }); }
+    }
+    if (d.kind === 'mines') { const old = this.shots.filter((s) => s.mine != null && s.by === a.index); old.slice(0, Math.max(0, old.length - d.n * 2)).forEach((s) => { s.life = 1; }); }
+    this.emit('cast', { who: a.index, kind: d.kind });
+  }
+  burst(s, more = {}) { s.life = 0; this.emit('burst', { at: { ...s.p }, by: s.by, size: s.k.size * (s.big ? 1.5 : 1), ...more }); }
+  land(s, a, b, dx, dz) {
+    const n = Math.hypot(dx, dz) || 1, big = !!s.d?.launch; this.hurt(a, b, { dmg: s.k.dmg, stun: 18, push: 2.5, stop: big ? 8 : 2, kind: big ? 'heavy' : 'blast', launch: s.d?.launch }, { x: dx / n, z: dz / n }); this.burst(s);
+  }
   stepShots() {
     for (const s of this.shots) {
-      const b = this.f[1 - s.by], a = this.f[s.by]; s.life--;
-      const tx = b.p.x - s.p.x, ty = b.center - s.p.y, tz = b.p.z - s.p.z, d = Math.hypot(tx, ty, tz) || 1;
-      if (tx * s.v.x + tz * s.v.z > 0) {
-        s.v.x += (tx / d * s.k.speed - s.v.x) * s.k.home * DT; s.v.y += (ty / d * s.k.speed - s.v.y) * s.k.home * DT; s.v.z += (tz / d * s.k.speed - s.v.z) * s.k.home * DT;
+      const b = this.f[1 - s.by], a = this.f[s.by]; s.t = (s.t || 0) + 1; if (s.wait > 0) { s.wait--; continue; } s.life--; if (s.life <= 0) { if (s.d) this.burst(s); continue; }
+      const tx = b.p.x - s.p.x, ty = b.center - s.p.y, tz = b.p.z - s.p.z, d = Math.hypot(tx, ty, tz) || 1, flat = Math.hypot(tx, tz);
+      if (s.mine != null) { if (s.mine > 0) s.mine--; else if (flat < 1.15 + b.def.radius * 0.5 && b.p.y < 1.3 && !b.safe) this.land(s, a, b, tx, tz); continue; }
+      if (s.orbit > 0) {
+        s.orbit--; const w = s.a0 + s.t * 0.14, q = a.def.radius + 0.75; s.p = { x: a.p.x + Math.cos(w) * q, y: a.p.y + a.def.height * 0.6 + Math.sin(w * 2) * 0.15, z: a.p.z + Math.sin(w) * q }; if (['stun', 'air', 'down', 'ko', 'dazed'].includes(a.st)) s.life = 0;
+        if (flat < b.def.radius + s.k.size + 0.15 && Math.abs(ty) < b.def.height * 0.6 && !b.safe) { this.land(s, a, b, tx, tz); continue; }
+        if (!s.orbit) { const l = Math.hypot(b.p.x - s.p.x, b.center - s.p.y, b.p.z - s.p.z) || 1; s.v = { x: ((b.p.x - s.p.x) / l) * s.k.speed, y: ((b.center - s.p.y) / l) * s.k.speed, z: ((b.p.z - s.p.z) / l) * s.k.speed }; this.emit('shoot', { who: s.by }); } continue;
       }
-      s.p.x += s.v.x * DT; s.p.y += s.v.y * DT; s.p.z += s.v.z * DT;
-      const flat = Math.hypot(tx, tz), inBody = flat < b.def.radius + s.k.size && Math.abs(ty) < b.def.height * 0.6;
-      if (inBody && !b.safe) {
-        const n = Math.hypot(s.v.x, s.v.z) || 1; s.life = 0;
-        this.hurt(a, b, { dmg: s.k.dmg, stun: 16, push: 2.5, stop: 2, kind: 'blast' }, { x: s.v.x / n, z: s.v.z / n });
-        this.emit('burst', { at: { ...s.p }, by: s.by, size: s.k.size });
-      } else if (s.p.y < 0.05 || Math.hypot(s.p.x, s.p.z) > ARENA.radius + 0.6) {
-        s.life = 0; this.emit('burst', { at: { ...s.p }, by: s.by, size: s.k.size, ground: s.p.y < 0.1, ward: s.p.y >= 0.1 });
+      if (!s.drop && !(s.late > 0 && s.late--) && (tx * s.v.x + tz * s.v.z > 0 || s.d?.kind === 'swarm')) {
+        const h = s.k.home * DT; s.v.x += ((tx / d) * s.k.speed - s.v.x) * h; if (!s.ground) s.v.y += ((ty / d) * s.k.speed - s.v.y) * h; s.v.z += ((tz / d) * s.k.speed - s.v.z) * h;
       }
-      for (const o of this.shots) if (o.by !== s.by && o.life > 0 && s.life > 0 && Math.hypot(o.p.x - s.p.x, o.p.y - s.p.y, o.p.z - s.p.z) < o.k.size + s.k.size + 0.2) {
-        o.life = s.life = 0; this.emit('burst', { at: { ...s.p }, by: s.by, size: s.k.size });
-      }
+      s.p.x += s.v.x * DT; s.p.y += s.v.y * DT; s.p.z += s.v.z * DT; const r = Math.hypot(s.p.x, s.p.z);
+      const inBody = s.ground ? flat < b.def.radius + s.k.size && b.p.y < 1 : flat < b.def.radius + s.k.size && Math.abs(ty) < b.def.height * 0.6 + (s.big ? 0.15 : 0);
+      if (inBody && !b.safe) { this.land(s, a, b, s.drop ? tx : s.v.x, s.drop ? tz : s.v.z); continue; }
+      if ((!s.ground && s.p.y < 0.05) || r > ARENA.radius + 0.6) { if (s.d?.boom && flat < s.d.boom && b.p.y < 1.6 && !b.safe) this.land(s, a, b, tx, tz); else this.burst(s, { ground: s.p.y < 0.1, ward: s.p.y >= 0.1 }); continue; }
+      if (s.big ? this.field.pierce(s.p.x, s.p.z, s.k.size, s.v) && !s.ground : this.field.blocks(s.p.x, s.p.y, s.p.z, s.k.size)) { this.burst(s); continue; }
+      for (const o of this.shots) if (o.by !== s.by && o.life > 0 && s.life > 0 && !(o.wait > 0) && Math.hypot(o.p.x - s.p.x, o.p.y - s.p.y, o.p.z - s.p.z) < o.k.size + s.k.size + 0.2) { if (!o.big || s.big) o.life = 0; if (!s.big || o.big) this.burst(s); }
     }
     this.shots = this.shots.filter((s) => s.life > 0);
   }
@@ -216,6 +242,7 @@ export class Fight {
     const bm = a.beam, n = Math.hypot(1, bm.d.y);
     bm.len = Math.min(bm.len + BEAM.speed * DT, 26);
     const tx = b.p.x - bm.o.x, tz = b.p.z - bm.o.z, along = tx * bm.d.x + tz * bm.d.z;
+    for (const q of this.field.pillars) { const px = q.x - bm.o.x, pz = q.z - bm.o.z, al = px * bm.d.x + pz * bm.d.z; if (q.up && al > 0 && al < bm.len / n && Math.abs(px * bm.d.z - pz * bm.d.x) < 0.95) this.field.smash(q, { x: bm.d.x * 8, z: bm.d.z * 8 }); }
     const side = Math.abs(tx * bm.d.z - tz * bm.d.x), y = bm.o.y + bm.d.y * along;
     const on = along > -0.3 && along < bm.len / n && side < b.def.radius + BEAM.width * 0.6 && Math.abs(b.center - y) < b.def.height * 0.55 + BEAM.width * 0.4;
     bm.stop = on && !b.safe ? along * n : 0;

@@ -30,7 +30,7 @@ export class Input {
     if (mouse) { o.quick ||= this.hit.has('Mouse0'); o.heavy ||= this.hit.has('Mouse2'); o.blast ||= this.hit.has('Mouse1'); }
     const p = this.pads()[slot]; if (p) { const ax = (v) => (Math.abs(v) > 0.3 ? v : 0), b = (k) => p.buttons[k]?.pressed; x += ax(p.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); y += -ax(p.axes[1] || 0) + (b(12) ? 1 : 0) - (b(13) ? 1 : 0); for (const a of ACT) o[a] ||= !!this.padHit[slot][PAD[a]]; o.guard ||= !!b(PAD.guard); o.gather ||= !!b(PAD.gather); }
     x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y)); o.mx = flip ? -x : x; o.mz = (flip ? 1 : -1) * y * (invert ? -1 : 1);
-    const t = this.taps[slot], s = Math.abs(x) > 0.6 ? Math.sign(x) : 0; if (s && s !== t.was) { if (t.dir === s && frame - t.at < 16) { o.dash = flip ? -s : s; t.dir = 0; } else { t.dir = s; t.at = frame; } } t.was = s; return o;
+    const t = this.taps[slot], s = Math.abs(x) > 0.6 ? Math.sign(x) : 0; if (s && s !== t.was) { if (t.dir === s && frame - t.at < 16) { o.dash = flip ? -s : s; t.dir = 0; } else { t.dir = s; t.at = frame; } } t.was = s; const u = Math.abs(y) > 0.6 ? Math.sign(y) : 0; if (u && u !== t.wasY) { if (t.dirY === u && frame - t.atY < 16) { o.side = Math.sign(o.mz); t.dirY = 0; } else { t.dirY = u; t.atY = frame; } } t.wasY = u; return o;
   }
   endStep() { this.hit.clear(); this.padHit = [[], []]; }
 }

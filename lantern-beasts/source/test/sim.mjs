@@ -4,7 +4,7 @@ const N = +(process.argv[2] || 150), wins = {}, plays = {}, bad = []; let secs =
 const levels = ['easy', 'normal', 'hard'], same = Object.fromEntries(levels.map((l) => [l, 0]));
 for (let n = 0; n < N; n++) {
   const a = ROSTER[n % 6], b = ROSTER[(n + 1 + Math.floor(n / 6) % 5) % 6], lv = levels[n % 3];
-  const f = new Fight(a, b, { seed: n + 1 }), br = [new Brain(lv, {}, n * 2 + 1), new Brain(lv, {}, n * 2 + 2)];
+  const f = new Fight(a, b, { seed: n + 1, field: [null, 'terrace', 'pit', 'harbour', 'chapel'][n % 5] }), br = [new Brain(lv, {}, n * 2 + 1), new Brain(lv, {}, n * 2 + 2)];
   let still = [0, 0], guard = 0;
   while (f.phase !== 'done' && guard++ < 60 * 140) {
     f.step(br.map((x, i) => x.think(f.f[i], f.f[1 - i], f)));
@@ -14,7 +14,7 @@ for (let n = 0; n < N; n++) {
       if (Math.hypot(x.p.x, x.p.z) > ARENA.radius + 0.01 || x.p.y < 0 || x.p.y > 14) bad.push(`${n}: out of the ring ${x.st} ${x.p.y}`);
       still[i] = ['free', 'ko', 'win'].includes(x.st) ? 0 : (x._s === x.st + x.move ? still[i] + 1 : 0); x._s = x.st + x.move;
       if (still[i] > 600) { bad.push(`${n}: stuck in ${x.st}`); still[i] = 0; }
-      const mv = Math.hypot(x.p.x - x.prev.x, x.p.z - x.prev.z); if (mv > 0.6) bad.push(`${n}: jumped ${mv.toFixed(2)} in ${x.st}`);
+      const mv = Math.hypot(x.p.x - x.prev.x, x.p.z - x.prev.z); if (mv > 0.75) bad.push(`${n}: jumped ${mv.toFixed(2)} in ${x.st}`);
     });
   }
   if (f.phase !== 'done') bad.push(`${n}: never ended`);

@@ -1,9 +1,10 @@
 // One fighter: movement, states and the moves it can start. No drawing, no sound.
 import { FPS, ARENA, FIGHT, MOVES, BEAM, TIMES } from '../config.js';
+import { SPECIAL, SPECIALS, TIER2 } from '../specials.js';
 import { clamp } from '../util.js';
 const DT = 1 / FPS;
 export const BUTTONS = ['jump', 'quick', 'heavy', 'blast', 'beam', 'kindle'];
-export const emptyInput = () => ({ mx: 0, mz: 0, dash: 0, guard: false, gather: false,
+export const emptyInput = () => ({ mx: 0, mz: 0, dash: 0, side: 0, guard: false, gather: false,
   jump: false, quick: false, heavy: false, blast: false, beam: false, kindle: false });
 
 export class Fighter {
@@ -21,12 +22,12 @@ export class Fighter {
     this.stats = { dealt: 0, bestCombo: 0, hits: 0, blinks: 0, beams: 0 };
   }
   get center() { return this.p.y + this.def.height * 0.55; }
-  get speed() { return this.def.speed * (this.kindled > 0 ? FIGHT.kindleSpeed : 1); }
-  set(st, t = 0) { this.st = st; this.t = t; this.hitDone = false; }
-  get safe() { return ['down', 'rise', 'blink', 'kindle', 'ko', 'win', 'clash', 'dazed', 'held', 'finisher'].includes(this.st); }
+  get speed() { return this.def.speed * (this.kindled > 0 ? (this.tier === 2 ? TIER2.speed : FIGHT.kindleSpeed) : 1); }
+  set(st, t = 0) { this.st = st; if (st !== 'sway') this.evaded = false; this.t = t; this.hitDone = false; }
+  get safe() { return (this.st === 'sway' && this.t < 11) || ['down', 'rise', 'blink', 'kindle', 'ko', 'win', 'clash', 'dazed', 'held', 'finisher'].includes(this.st); }
   get canAct() { return this.st === 'free' || this.st === 'dash' || this.st === 'gather' || this.st === 'guard'; }
   power() {
-    return this.def.power * this.dmgOut * (this.kindled > 0 ? FIGHT.kindlePower : 1) * (this.boost > 0 ? 1.3 : 1);
+    return this.def.power * this.dmgOut * (this.kindled > 0 ? (this.tier === 2 ? TIER2.power : FIGHT.kindlePower) : 1) * (this.boost > 0 ? 1.3 : 1);
   }
   take(name) { if (this.buf[name] > 0) { this.buf[name] = 0; return true; } return false; }
 
@@ -37,7 +38,7 @@ export class Fighter {
 
   // While the picture is frozen on impact, new presses count but nothing runs out
   readInput(inp, frozen) {
-    this.remember(inp); const age = frozen ? 0 : 1; this.fresh = {}; if (inp.heavy) this.heavyDir = inp.mx;
+    this.remember(inp); const age = frozen ? 0 : 1; this.fresh = {}; if (inp.heavy) this.heavyDir = inp.mx; if (inp.blast) this.blastDir = inp.mx;
     for (const b of BUTTONS) { this.fresh[b] = !!inp[b]; this.buf[b] = inp[b] ? FIGHT.buffer : Math.max(0, (this.buf[b] || 0) - age); }
     this.guardAge = inp.guard ? this.guardAge + age : 0;
   }
@@ -53,8 +54,8 @@ export class Fighter {
 
   tickGlow(fight) {
     if (this.kindled > 0) {
-      this.kindled -= DT; this.glow = Math.max(0, this.glow - (FIGHT.maxGlow / FIGHT.kindleSeconds) * DT);
-      if (this.kindled <= 0 || this.glow <= 0) { this.kindled = 0; fight.emit('kindleEnd', { who: this.index }); }
+      this.kindled -= DT; this.glow = Math.max(0, this.glow - (FIGHT.maxGlow / (this.tier === 2 ? TIER2.seconds : FIGHT.kindleSeconds)) * DT);
+      if (this.kindled <= 0 || this.glow <= 0) { this.kindled = 0; this.tier = 0; fight.emit('kindleEnd', { who: this.index }); }
     } else if (this.st !== 'ko') this.addGlow(FIGHT.glowPassive * DT);
   }
   addGlow(n) { this.glow = clamp(this.glow + n * (n > 0 ? this.def.glow : 1), 0, FIGHT.maxGlow); }
@@ -69,40 +70,64 @@ export class Fighter {
     const len = Math.max(1, Math.hypot(inp.mx, inp.mz)), s = (this.speed * k) / len;
     const back = inp.mx < 0 ? 0.8 : 1, d = this.dir;
     const tx = d.x * inp.mx * s * back - d.z * inp.mz * s * 0.85, tz = d.z * inp.mx * s * back + d.x * inp.mz * s * 0.85;
-    const a = this.grounded ? 0.24 : 0.07;
+    const a = this.grounded ? 0.24 * (this.grip ?? 1) : 0.07;
     this.v.x += (tx - this.v.x) * a; this.v.z += (tz - this.v.z) * a;
   }
   tryActions(inp, foe, fight) {
     this.refuse(fight);
-    if (this.take('kindle') && this.glow >= FIGHT.maxGlow - 0.5 && !(this.kindled > 0)) return this.startKindle(fight);
+    if (this.glow >= this.kindleNeed && this.tier !== 2 && this.take('kindle')) return this.startKindle(fight);
     if (this.glow >= FIGHT.beamCost && this.take('beam')) return this.startBeam(fight);
     if (this.take('heavy')) {
       if (this.canChase(foe)) return this.startChase(foe, fight);
       return this.open(!this.grounded ? 'spike' : this.heavyDir > 0.5 ? 'lift' : this.heavyDir < -0.5 ? 'sweep' : 'heavy', fight);
     }
     if (this.take('quick')) return this.open(!this.grounded ? 'a1' : this.dashDir > 0 && this.dashed > 0 ? 'rush' : 'q1', fight);
+    if (Math.abs(this.blastDir) > 0.5 && this.glow >= SPECIAL.cost && this.take('blast')) return this.startSpecial(this.blastDir > 0 ? 'f' : 'b', fight, 0);
     if (this.glow >= FIGHT.blastCost && this.take('blast')) return this.startBlast(fight);
     if (inp.guard && this.grounded) { this.set('guard'); fight.emit('guardUp', { who: this.index }); return true; }
     if (this.take('jump') && this.hops > 0) {
       this.hops--; this.v.y = this.def.jump * (this.grounded ? 1 : 0.85);
       fight.emit('jump', { who: this.index, air: !this.grounded }); this.grounded = false; this.set('free'); return true;
     }
-    if (inp.dash) { this.dashDir = inp.dash; this.dashed = 30; this.set('dash'); fight.emit('dash', { who: this.index }); return true; }
+    if (inp.side && !this.swayed) { this.sideDir = inp.side; this.swayed = this.grounded ? 0 : 1; this.set('sway'); fight.emit('sway', { who: this.index }); return true; }
+    if (inp.dash && !(this.airDash && !this.grounded)) { this.airDash = !this.grounded; this.dashDir = inp.dash; this.dashed = 30; this.set('dash'); fight.emit('dash', { who: this.index }); return true; }
     if (inp.gather && this.grounded && !(this.kindled > 0) && this.glow < FIGHT.maxGlow) { this.set('gather'); fight.emit('gather', { who: this.index }); return true; }
     return false;
   }
   // Pressing a special without the glow for it gets a clear answer
   refuse(fight) {
-    const need = { beam: FIGHT.beamCost, blast: FIGHT.blastCost, kindle: this.kindled > 0 ? 0 : FIGHT.maxGlow - 0.5 };
+    const need = { beam: FIGHT.beamCost, blast: FIGHT.blastCost, kindle: this.tier === 2 ? 0 : this.kindleNeed };
     for (const k in need) if (this.fresh?.[k] && this.glow < need[k]) { this.fresh[k] = false; this.buf[k] = 0; fight.emit('denied', { who: this.index, what: k }); }
   }
+  get kindleNeed() { return this.kindled > 0 ? TIER2.glow : FIGHT.maxGlow - 0.5; }
   do_dash(inp, foe, fight) {
     this.face(foe);
     const d = Math.hypot(foe.p.x - this.p.x, foe.p.z - this.p.z), close = this.dashDir > 0 && d < this.def.radius + foe.def.radius + 0.7;
     if (this.t > 3 && this.tryActions({ ...inp, dash: 0 }, foe, fight)) return;
     const s = this.speed * TIMES.dashSpeed * this.dashDir * (close ? 0.1 : 1);
     this.v.x = this.dir.x * s; this.v.z = this.dir.z * s; if (!this.grounded) this.v.y = Math.max(this.v.y, 0.4);
-    if (this.t > TIMES.dash || close) this.set('free');
+    if (this.t > TIMES.dash || close) { if (this.dashDir > 0 && inp.mx > 0.5 && !close && this.grounded) { this.set('run'); fight.emit('run', { who: this.index }); } else this.set('free'); }
+  }
+  // Keep holding towards after a dash and it becomes a sprint
+  do_run(inp, foe, fight) {
+    this.face(foe); this.dashed = 12; const d = Math.hypot(foe.p.x - this.p.x, foe.p.z - this.p.z), s = this.speed * 2.05;
+    if (this.tryActions({ ...inp, dash: 0 }, foe, fight)) return;
+    const k = inp.mz * 0.35; this.v.x += ((this.dir.x - this.dir.z * k) * s - this.v.x) * 0.3; this.v.z += ((this.dir.z + this.dir.x * k) * s - this.v.z) * 0.3;
+    if (inp.mx < 0.5 || d < this.def.radius + foe.def.radius + 0.6 || !this.grounded) this.set('free');
+  }
+  // A quick step into or out of the screen. Nothing can touch you for the first part of it
+  do_sway(inp, foe, fight) {
+    this.face(foe); const s = this.speed * 2.7 * (this.t < 10 ? 1 : 0.35) * this.sideDir; this.v.x = -this.dir.z * s; this.v.z = this.dir.x * s; if (!this.grounded) this.v.y = Math.max(this.v.y, 0.3);
+    if (this.t > 9 && this.tryActions({ ...inp, side: 0 }, foe, fight)) return;
+    if (this.t > 15) this.set('free');
+  }
+  startSpecial(way, fight, from) {
+    this.glow -= SPECIAL.cost; this.sp = SPECIALS[this.def.id][way]; this.spWay = way; this.set('special', from); this.lock = { ...this.dir }; this.trail.push('special' + way.toUpperCase()); this.cast = false; fight.emit('special', { who: this.index, name: this.sp.name, kind: this.sp.kind }); return true;
+  }
+  do_special(inp, foe, fight) {
+    this.face(foe); this.brake(0.2); if (!this.grounded) this.v.y = Math.max(this.v.y, 0.34);
+    if (!this.cast && this.t >= SPECIAL.startup) { this.cast = true; fight.castSpecial(this, foe, this.sp); }
+    if (this.t > SPECIAL.startup + SPECIAL.recover) this.set('free');
   }
   do_gather(inp, foe, fight) {
     this.face(foe); this.brake(0.25); const was = this.glow;
@@ -117,7 +142,7 @@ export class Fighter {
     else if (!inp.guard) this.set('free');
   }
   // First strike of a new string
-  open(name, fight) { this.trail = []; this.dashed = 0; return this.startMove(name, fight); }
+  open(name, fight) { this.str = (this.str || 0) + 1; this.face3 = this.str % 3; this.trail = []; this.dashed = 0; return this.startMove(name, fight); }
   startMove(name, fight) {
     this.move = name; this.queued = null; this.set('atk');
     this.beats = 0; if (!name.startsWith('chase')) this.trail.push(name);
@@ -143,7 +168,7 @@ this.nextInLine(m);
     const after = m.startup + m.active + (this.hitDone ? 2 : 5);
     if (this.queued === 'beam') { if (this.beats >= m.multi.length && this.t >= m.multi.at(-1) + 3) { this.queued = null; this.startBeam(fight); this.t = BEAM.charge - 24; } return; }
     if (this.queued === 'chase') { if (this.t >= after && this.canChase(foe)) { this.queued = null; return void this.startChase(foe, fight); } }
-    else if (this.queued === 'blast') { if (this.t >= after) { this.queued = null; this.face(foe); return void this.startBlast(fight); } }
+    else if (this.queued === 'blast') { if (this.t >= after) { this.queued = null; this.face(foe); return void (this.spDir && this.glow >= SPECIAL.cost ? this.startSpecial(this.spDir, fight, SPECIAL.cancel) : this.startBlast(fight)); } }
     else if (this.queued && this.t >= after) {
       const q = this.queued; this.queued = null; this.face(foe);
       if (q === 'heavy') { if (!MOVES[this.move].air && this.canChase(foe)) return void this.startChase(foe, fight); const h = this.followUp(); if (h) return void this.startMove(h, fight); }
@@ -155,12 +180,12 @@ this.nextInLine(m);
   // Remembers up to two presses beyond the current one, in order, so quick fingers lose nothing
   remember(inp) {
     if (this.st !== 'atk') { this.line = []; return; }
-    for (const b of ['quick', 'heavy', 'blast']) if (inp[b]) { const e = { b, up: inp.mx > 0.5, age: 0 }; if (this.line.length < 2) this.line.push(e); else if (b !== 'quick') this.line[1] = e; }
+    for (const b of ['quick', 'heavy', 'blast']) if (inp[b]) { const e = { b, up: inp.mx > 0.5, back: inp.mx < -0.5, age: 0 }; if (this.line.length < 2) this.line.push(e); else if (b !== 'quick') this.line[1] = e; }
   }
   nextInLine(m) {
     for (const e of this.line) e.age++; const e = this.line[0]; if (!e) return; if (e.age > 24) return void this.line.shift();
     if (e.b === 'blast' && this.glow < FIGHT.blastCost) return void this.line.shift();
-    this.line.shift(); this.buf[e.b] = 0; this.aimUp = e.up;
+    this.line.shift(); this.buf[e.b] = 0; this.aimUp = e.up; if (e.b === 'blast') this.spDir = e.up ? 'f' : e.back ? 'b' : null;
     this.queued = e.b !== 'quick' ? e.b : m.next || (this.move === 'lift' ? 'a1' : null) || (this.easy && this.move !== 'chase2' ? 'chase' : null);
   }
   // What a heavy press turns into, depending on the strike before it
@@ -208,9 +233,9 @@ this.nextInLine(m);
     if (this.t > BEAM.charge + BEAM.fire) this.beam = null;
     if (this.t > BEAM.charge + BEAM.fire + BEAM.recover) this.set('free');
   }
-  startKindle(fight) { this.set('kindle'); this.kindled = FIGHT.kindleSeconds; fight.emit('kindle', { who: this.index }); return true; }
+  startKindle(fight) { this.tier = this.kindled > 0 ? 2 : 1; if (this.tier === 2) this.hp = Math.min(this.def.hp, this.hp + this.def.hp * TIER2.heal); this.set('kindle'); this.kindled = this.tier === 2 ? TIER2.seconds : FIGHT.kindleSeconds; fight.emit('kindle', { who: this.index, tier: this.tier }); return true; }
   do_kindle(inp, foe, fight) {
-    this.brake(0.3); this.glow = FIGHT.maxGlow; this.kindled = FIGHT.kindleSeconds;
+    this.brake(0.3); this.glow = FIGHT.maxGlow; this.kindled = this.tier === 2 ? TIER2.seconds : FIGHT.kindleSeconds;
     if (this.t === 34) fight.shockwave(this, foe);
     if (this.t > TIMES.kindle) this.set('free');
   }
@@ -236,7 +261,7 @@ this.nextInLine(m);
     this.stats.bestCombo = Math.max(this.stats.bestCombo, this.combo);
     this.combo = 0; this.comboDmg = 0; this.chases = 0;
   }
-  brake(k) { this.v.x *= 1 - k; this.v.z *= 1 - k; }
+  brake(k) { if (this.grounded) k *= this.grip ?? 1; this.v.x *= 1 - k; this.v.z *= 1 - k; }
 
   integrate(fight) {
     if (this.st === 'held' || this.st === 'finisher') return;
@@ -251,7 +276,7 @@ this.nextInLine(m);
     if (hit > 5 && loose) { fight.emit('ward', { who: this.index, speed: hit }); }
   }
   land(fight, loose) {
-    const vy = this.v.y, was = this.grounded; this.p.y = 0; this.v.y = 0; this.grounded = true; this.hops = 1;
+    const vy = this.v.y, was = this.grounded; this.p.y = 0; this.v.y = 0; this.grounded = true; this.hops = 1; this.airDash = false; this.swayed = 0;
     if (was) return;
     if (loose) {
       fight.emit('slam', { who: this.index, speed: -vy });

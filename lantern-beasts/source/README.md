@@ -6,6 +6,8 @@
 - `src/config.js` holds every balance number. `src/roster.js` holds the fighters' stats.
 - `src/sim` fight rules and computer opponent, `src/gfx` drawing, `src/audio` sound, `src/ui` pages and display.
 - Combos live in `COMBOS` in `src/config.js`; the Combos page and the practice coach read them from there.
+- Battlefields: names, dangers and timing in `src/fields.js`, rules in `src/sim/hazards.js`, looks in `src/gfx/fields.js`.
+- Special blasts and second forms: `src/specials.js`.
 - Finishers: rules and timing in `src/sim/finish.js`, looks in `src/gfx/finishers.js` and `src/gfx/props.js`.
 - Sounds: recipes in `src/audio/bank.js`. After changing one, run `node tools/balance.mjs` to level it.
 - `build-and-test` (`.bat` on Windows, `.sh` on Mac and Linux) tests, builds and opens the game. It needs Node.js, and esbuild (`npm install esbuild`) for the build step.

@@ -54,6 +54,7 @@ export const COMBOS = [
   { name: 'Riptide', keys: ['away+heavy', 'toward+heavy', 'quick', 'quick', 'heavy'], path: 'sweep lift a1 a2 spike', text: 'Sweep, lift, sky, ground' },
   { name: 'Comet Tail', keys: ['dash', 'quick', 'toward+heavy', 'quick', 'quick', 'quick', 'heavy'], path: 'rush lift a1 a2 a3 spike', text: 'Dash in and never land' },
   { name: 'Festival Finish', keys: ['quick', 'quick', 'quick', 'beam'], path: 'q1 q2 q3 beam', text: 'Ends in your beam', glow: 40 },
+  { name: 'Executioner', keys: ['quick', 'quick', 'quick', 'toward+blast'], path: 'q1 q2 q3 specialF', text: 'Strikes into your special blast', glow: 14 },
   { name: 'Grand Finale', keys: ['quick', 'quick', 'quick', 'heavy', 'beam'], path: 'q1 q2 q3 flurry beam', text: 'Signature rush straight into the beam', glow: 50 },
 ];
 export const BEAM = { charge: 46, fire: 78, ticks: 9, dmg: 215, recover: 26, speed: 34, width: 0.75, blowback: [11, 6] };

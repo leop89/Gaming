@@ -75,7 +75,7 @@ export function buildArena() {
   const cols = [[0.85, 0.3, 0.1], [0.92, 0.52, 0.12], [0.68, 0.16, 0.1], [0.55, 0.42, 0.13]]; for (let i = 0; i < 17; i++) { const a = (i / 17) * Math.PI * 2 + R() * 0.22; if (Math.abs(a - 2.2) < 0.24 || Math.abs(a - 4.4) < 0.24) continue; tree(m, a, 27.5 + R() * 9, 6.5 + R() * 4, cols[i % 4], R); }
   // Lantern light painted into whatever hangs near it
   for (const x of [m, g.land]) for (let v = 0; v < x.v.length; v += 13) { if (x.v[v + 9] > 1) continue; let s = 0; for (const l of lights) { const q = (x.v[v] - l[0]) ** 2 + (x.v[v + 1] - l[1]) ** 2 + (x.v[v + 2] - l[2]) ** 2; if (q < 30) s += l[3] / (1 + q * 0.7); } s = Math.min(1.4, s); x.v[v + 6] *= 1 + s; x.v[v + 7] *= 1 + s * 0.55; x.v[v + 8] *= 1 + s * 0.2; }
-  return { props: m, ring: g.ring, land: g.land };
+  const base = new Mesh(); terrace(base); return { props: m, ring: g.ring, land: g.land, base };
 }
 
 /* gifts the crowd throws in, about 0.6 m tall so they read from the fighting camera */

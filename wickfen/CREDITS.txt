@@ -1,0 +1,5 @@
+Wickfen
+An original game. All characters, art, music and sound were made in code for it. No recordings, photos or outside art.
+
+3D drawing: three.js, by the three.js authors. MIT License, copy in THREE_LICENSE.txt.
+Lettering: Jersey 15, by The Soft Type Project Authors. SIL Open Font License 1.1, copy in FONT_LICENSE.txt.

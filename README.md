@@ -7,6 +7,6 @@ Browser games, playable at https://leop89.github.io/Gaming/
 - **MECHA KAIJU** - `mecha-kaiju/` (credits in `mecha-kaiju/CREDITS.txt`, code, tests and Blender scripts in `mecha-kaiju/source/`)
 - **Wickfen** - `wickfen/` (credits in `wickfen/CREDITS.txt`, code and tests in `wickfen/source/`)
 
-Windows games, code only:
+Windows game, played over a stream with a password:
 
-- **Birdwatch** - `birdwatch/` (pictures and credits there, code in `birdwatch/source/`; the finished game is not included)
+- **Birdwatch** - https://leop89.github.io/Gaming/birdwatch/ (pictures and credits there, code in `birdwatch/source/`; the finished game is not included)

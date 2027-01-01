@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birdwatch</title>
+<meta name="description" content="A bird photo walk that turns into a night of being hunted.">
+<meta property="og:title" content="Birdwatch">
+<meta property="og:description" content="A bird photo walk that turns into a night of being hunted.">
+<meta property="og:image" content="https://leop89.github.io/Gaming/birdwatch/title.jpg">
+<style>
+  :root { --bone: #eeece4; --mute: #b5b6ae; --orange: #f18535; --soot: #070a08; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--soot); color: var(--bone); font: 400 18px/1.55 Roboto, "Segoe UI", Arial, sans-serif; }
+  header { min-height: 88vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 32px max(6vw, 24px) 48px;
+    background: linear-gradient(90deg, rgba(6,7,8,.9), rgba(6,7,8,.55) 42%, transparent 75%), linear-gradient(0deg, var(--soot), transparent 40%), url(title.jpg) 60% 50% / cover no-repeat; }
+  h1 { margin: 0 0 12px; font-size: clamp(46px, 8.4vw, 118px); line-height: 1; letter-spacing: -.02em; }
+  header p { max-width: 520px; margin: 0 0 24px; font-size: 21px; }
+  .play { display: inline-block; align-self: flex-start; padding: 15px 40px; border-left: 6px solid var(--orange); background: var(--bone); color: #141714; font-size: 24px; font-weight: 700; text-decoration: none; }
+  .play:hover { background: #fff8ea; }
+  a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+  header .note { margin: 16px 0 0; font-size: 17px; color: var(--mute); }
+  main { padding: 24px max(6vw, 24px) 56px; }
+  h2 { margin: 32px 0 14px; font-size: 26px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+  .shots img { display: block; width: 100%; height: auto; }
+  main p { max-width: 640px; }
+  main a { color: var(--orange); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Birdwatch</h1>
+  <p>Photograph birds on a sunny forest trail. Then a storm knocks you out, you wake in the dark, and something is following you.</p>
+  <a class="play" href="../birdwatch-live/">Play</a>
+  <p class="note">You need the password from the person who invited you, and their computer has to be on and streaming.</p>
+</header>
+<main>
+  <h2>From the game</h2>
+  <div class="shots">
+    <img src="pictures/morning.jpg" width="1280" height="720" alt="The trail in the morning, camera in hand">
+    <img src="pictures/cardinal.jpg" width="1280" height="720" loading="lazy" alt="A red cardinal on a branch">
+    <img src="pictures/field.jpg" width="1280" height="720" loading="lazy" alt="An open field of grass and flowers">
+    <img src="pictures/cabin.jpg" width="1280" height="720" loading="lazy" alt="Inside the ranger cabin at night">
+    <img src="pictures/night.jpg" width="1280" height="720" loading="lazy" alt="The trail at night, lit by a torch">
+    <img src="pictures/wendigo.jpg" width="1280" height="720" loading="lazy" alt="The Wendigo standing on the trail">
+  </div>
+  <h2>How playing works</h2>
+  <p>Birdwatch is a large Windows game, so it runs on its owner's computer and you play it in your browser. Chrome or Edge works best. Phones get touch controls.</p>
+  <p><a href="https://github.com/leop89/Gaming/tree/main/birdwatch">Code and credits</a></p>
+</main>
+</body>
+</html>

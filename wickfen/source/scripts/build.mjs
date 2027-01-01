@@ -1,5 +1,0 @@
-// Packs the whole game into one file: dist/wickfen.html
-import { build } from 'esbuild'; import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-const root = new URL('..', import.meta.url).pathname, rd = f => readFileSync(root + f, 'utf8'), out = await build({ entryPoints: [root + 'src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2021', write: false, legalComments: 'none' });
-const font = `@font-face{font-family:"Jersey 15";font-weight:400 700;font-display:block;src:url(data:font/woff2;base64,${readFileSync(root + 'node_modules/@fontsource/jersey-15/files/jersey-15-latin-400-normal.woff2').toString('base64')}) format("woff2")}`;
-const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'); mkdirSync(root + 'dist', { recursive: true }); const html = rd('src/index.html').replace('/*FONT*/', () => font).replace('/*CSS*/', () => rd('src/style.css')).replace('/*JS*/', () => js); writeFileSync(root + 'dist/wickfen.html', html); console.log('dist/wickfen.html', (html.length / 1024).toFixed(0) + ' KB');

@@ -6,18 +6,22 @@ import { Brain } from './brain.js';
 import { Crowd } from './crowd.js';
 import { makeWorld, near, gapTo, ground } from './world.js';
 import { clamp, rng } from '../util.js';
+export const FAIR = { raiko: 0.97, tetsuoni: 0.835, kitsunebi: 1.14, magaryu: 1.03, hihio: 0.915, onikama: 1.145 }; // evens the six out for board fights, set from hundreds of automatic ones
 const SPOTS = [[-30, 66, 'sea'], [72, 26, 'sea'], [14, -58, 'hill'], [-78, 18, 'sea'], [48, -52, 'sky'], [-44, -52, 'hill'], [0, 72, 'sea']];
 export const STEPS = ['First contact', 'Second alarm', 'Three-way', 'The heavy', 'The big one'];
 export class Game {
   constructor(o) { // o: mode story|versus|roam, titans[], difficulty, seed, two
-    this.o = o; this.mode = o.mode; this.R = rng(o.seed || 1); this.world = makeWorld(7); this.ev = []; this.fighters = []; this.shots = []; this.strikes = []; this.time = 0; this.slow = 0; this.over = null; this.wave = 0; this.waitT = 0; this.lost = 0; this.perks = []; this.phase = 'fight'; this.brains = new Map(); this.nid = 1; this.koT = 0;
+    this.o = o; this.mode = o.mode; this.R = rng(o.seed || 1); this.world = makeWorld(7); if (o.board) for (const id of o.board.down) { const b = this.world.buildings[id]; if (b) { b.alive = false; b.hp = 0; this.lostB = (this.lostB || 0) + b.max; } } this.ev = []; this.fighters = []; this.shots = []; this.strikes = []; this.time = 0; this.slow = 0; this.over = null; this.wave = 0; this.waitT = 0; this.lost = this.lostB || 0; this.perks = []; this.phase = 'fight'; this.brains = new Map(); this.nid = 1; this.koT = 0;
     this.D = T.difficulty[o.difficulty] || T.difficulty.easy; this.crowd = new Crowd(this, rng((o.seed || 1) + 5));
     const [a, b] = o.titans; this.me = this.add(a, 1, 6, 30, { hp: o.mode === 'versus' ? 1.35 : 1, human: !o.auto, dealt: o.two ? 1 : this.D.dealt, taken: o.two ? 1 : this.D.taken * (o.mode === 'versus' ? 1.4 : 1), face: Math.PI }); if (o.auto) this.brains.set(this.me, new Brain(this.me, this, { ...T.difficulty.normal, ...o.autoSkill }));
     if (this.mode === 'versus') { this.me.face = Math.PI; const e = this.add(b, 2, 6, 6, { hp: 1.35, human: !!o.two, face: 0 }); if (!o.two) this.brains.set(e, new Brain(e, this, this.D)); this.wave = 1; }
     else if (this.mode === 'story') { this.me.x = 6; this.me.z = 42; this.me.y = ground(6, 42); this.order = this.plan(a); this.waitT = T.restBeforeArrive; this.phase = 'gap'; this.ev.push({ t: 'radio', key: 'start' }); }
     else { this.phase = 'roam'; this.ev.push({ t: 'radio', key: 'roam' }); }
+    if (o.board) this.bout(o.board);
     this.retarget();
   }
+  // a fight that belongs to the board game: where it happens, how hurt each side already is, and a clock
+  bout(q) { const [a, b] = this.fighters; this.limit = q.limit; [a, b].forEach((f, i) => { const s = q.sides[i], n = i ? -1 : 1, e = FAIR[f.kind] || 1; f.max = f.def.hp * (f.def.boss ? 0.5 : 1.15); f.hp = Math.max(1, f.max * s.hp); f.dealt = (this.o.two || this.o.auto ? 1 : i ? 1 : this.D.dealt) * (s.dealt || 1) * e; f.taken = (this.o.two || this.o.auto ? 1 : i ? 1 : this.D.taken * 1.4) * (s.taken || 1) / e; f.x = q.x + (q.across ? 9 * n : 0); f.z = q.z + (q.across ? 0 : 9 * n); f.y = ground(f.x, f.z); f.face = Math.atan2(-(f.x - q.x), -(f.z - q.z)); }); }
   add(kind, team, x, z, o) { const f = new Fighter(this.nid++, kind, team, x, z, o); this.fighters.push(f); return f; }
   plan(me) { // every other titan turns up once, two of them together, then the big one
     const side = TITANS[me].side, other = ROSTER.filter((k) => TITANS[k].side !== side), own = ROSTER.filter((k) => TITANS[k].side === side && k !== me), mix = (l) => l.map((v) => [this.R(), v]).sort((p, q) => p[0] - q[0]).map((v) => v[1]); const A = mix(other), B = mix(own);
@@ -130,6 +134,7 @@ export class Game {
   }
 
   waves(dt) {
+    if (this.limit && !this.over && this.time >= this.limit) { const [a, b] = this.fighters; this.late = true; this.end(a.hp / a.max >= b.hp / b.max && !b.def.boss); }
     for (const f of this.fighters) if (f.st === 'ko' && f !== this.me && !f.out && f.t > 5 && this.mode !== 'versus') { f.out = true; this.ev.push({ t: 'gone', who: f.id }); }
     if (this.mode !== 'story' || this.over) return; const alive = this.fighters.some((f) => f !== this.me && this.living(f));
     if (this.phase === 'fight' && !alive) { if (this.wave >= this.order.length) return this.end(true); this.phase = 'gap'; this.waitT = T.waveGap; const keep = this.standing(); this.me.hp = Math.min(this.me.max, this.me.hp + this.me.max * (T.waveHeal + (this.me.def.side === 'mech' ? keep * 0.04 : 0))); this.ev.push({ t: 'waveClear', wave: this.wave }); }

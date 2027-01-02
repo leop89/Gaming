@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ground } from '../sim/world.js';
 import { clamp, damp, wrap } from '../util.js';
 export class Camera {
-  constructor() { this.cam = new THREE.PerspectiveCamera(52, 1.7, 0.3, 900); this.yaw = Math.PI; this.pitch = 0.16; this.off = 0; this.offT = 0; this.pos = new THREE.Vector3(0, 8, 30); this.look = new THREE.Vector3(); this.trauma = 0; this.t = 0; this.shakeK = 1; this.kick = 0; this.fov = 52; this.far = 14; this.fresh = true; this.sens = 1; this.inv = 1; this.mode = 'follow'; }
+  constructor() { this.cam = new THREE.PerspectiveCamera(52, 1.7, 0.3, 900); this.yaw = Math.PI; this.pitch = 0.16; this.off = 0; this.offT = 0; this.pos = new THREE.Vector3(0, 8, 30); this.look = new THREE.Vector3(); this.trauma = 0; this.t = 0; this.shakeK = 1; this.kick = 0; this.fov = 52; this.far = 14; this.fresh = true; this.sens = 1; this.inv = 1; this.mode = 'follow'; this.view = Math.PI; }
   turn(dx, dy) { if (this.locked) { this.off = clamp(this.off - dx * 0.0035 * this.sens, -1.9, 1.9); this.offT = 1.1; } else this.yaw = wrap(this.yaw - dx * 0.0035 * this.sens); this.pitch = clamp(this.pitch + dy * 0.0025 * this.sens * this.inv, -0.2, 0.85); this.free = 1.6; }
   reveal(side, t = 1.5) { if (this.shakeK && !(this.show > 0)) { this.show = t; this.showTo = side * 0.85; } } // swing round to see a building come down
   shake(k, x, z) { const d = x === undefined ? 0 : Math.hypot(x - this.pos.x, z - this.pos.z); this.trauma = Math.min(1, this.trauma + k * clamp(1.35 - d / 75, 0, 1)); }

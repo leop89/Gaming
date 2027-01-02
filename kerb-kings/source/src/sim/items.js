@@ -69,7 +69,7 @@ export class Items {
       p.x += Math.sin(p.yaw) * sp * dt; p.z += Math.cos(p.yaw) * sp * dt;
       const q = t.project(p.x, p.z, p.s); p.s = q.s; p.d = q.d; const g = t.ground(p.s, p.d);
       p.y = p.kind === 'hornet' ? Math.max(g, t.height(p.s, p.d)) + 1.3 : (g < -50 ? p.y - 9 * dt : g + 0.45);
-      if (p.y < -0.6) p.life = 0;
+      if (p.y < t.height(p.s, p.d) - 9) p.life = 0;
       if (p.kind === 'tyre') this.bounce(p);
       this.strike(p);
     }

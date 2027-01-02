@@ -5,18 +5,19 @@ import { ROSTER, byId } from './roster.js';
 import { Car } from './car.js';
 import { Items } from './items.js';
 import { Brain } from './brain.js';
+import { Hazards } from './hazards.js';
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-let shared; export const theTrack = () => (shared ||= new Track());
+const made = {}; export const theTrack = (id = 'porto') => (made[id] ||= new Track(id));
 
 export class Race {
-  constructor({ player = 'zizi', level = 'normal', seed = 1, solo = false, assist = false, laps = RACE.laps, demo = false } = {}) {
-    this.track = theTrack(); this.rnd = mulberry(seed); this.level = level; this.solo = solo; this.laps = laps; this.time = -RACE.countdown; this.events = []; this.over = false; this.demo = demo; this.beat = 4; this.held = 0;
+  constructor({ player = 'zizi', level = 'normal', seed = 1, solo = false, assist = false, laps = RACE.laps, demo = false, track = 'porto' } = {}) {
+    this.track = theTrack(track); this.rnd = mulberry(seed); this.level = level; this.solo = solo; this.laps = laps; this.time = -RACE.countdown; this.events = []; this.over = false; this.demo = demo; this.beat = 4; this.held = 0;
     const others = ROSTER.filter((r) => r.id !== player); for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
     const grid = solo ? [byId[player]] : [...others.slice(0, 5), byId[player], ...others.slice(5)];
     this.cars = grid.map((w, i) => new Car(this.track, w, i, (t, c, d) => this.emit(t, c, d)));
     this.human = demo ? null : this.cars.find((c) => c.who.id === player); this.focus = this.human || this.cars[this.cars.length - 3] || this.cars[0];
     if (this.human) this.human.assist = assist;
-    this.items = new Items(this); this.brains = this.cars.filter((c) => c !== this.human).map((c) => new Brain(this, c, level)); this.order = [...this.cars];
+    this.items = new Items(this); this.hazards = new Hazards(this); this.brains = this.cars.filter((c) => c !== this.human).map((c) => new Brain(this, c, level)); this.order = [...this.cars];
   }
   emit(type, car, data) { this.events.push({ type, car, ...data }); }
   drain() { const e = this.events; this.events = []; return e; }
@@ -30,7 +31,7 @@ export class Race {
     for (const b of this.brains) b.update(DT); if (this.auto) { this.auto.update(DT); this.human.input.item = false; }
     for (const c of this.cars) { if (c.input.item) this.items.use(c, c.input.back); c.input.item = false; }
     for (const c of this.cars) c.update(DT);
-    this.bumps(); this.items.update(DT); this.slipstream(); this.laptimes(); this.rankings(); this.wrongWay();
+    this.bumps(); this.items.update(DT); this.hazards.update(DT); this.slipstream(); this.laptimes(); this.rankings(); this.wrongWay();
   }
   countdown(input) {
     const n = Math.ceil(-this.time); if (n < this.beat && n <= 3) { this.beat = n; this.emit('beep', null, { n }); }

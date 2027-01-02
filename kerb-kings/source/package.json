@@ -5,7 +5,7 @@
   "type": "module",
   "license": "ISC",
   "scripts": {
-    "test": "node test/units.mjs && node test/races.mjs 102",
+    "test": "node test/units.mjs && node test/races.mjs 110",
     "build": "node tools/build.mjs",
     "start": "node tools/serve.mjs",
     "pages": "node test/pages.mjs"

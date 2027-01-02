@@ -10,7 +10,7 @@ export class Hud {
   }
   put(k, node, v) { if (this.last[k] === v) return false; this.last[k] = v; node.textContent = v; return true; }
   show(on) { this.e.hud.classList.toggle('hide', !on); this.e.touch.classList.toggle('hide', !on || !this.g.phone); document.body.classList.toggle('racing', on); }
-  reset(race) { this.last = {}; this.e.msg.className = ''; this.e.count.textContent = ''; this.e.count.className = ''; this.e.warn.classList.add('hide'); this.tip(''); this.drawMap(race.track); this.e.slot.innerHTML = ''; this.e.titem.innerHTML = ''; this.item = undefined; this.e.rank.classList.toggle('hide', race.solo); }
+  reset(race) { this.last = {}; this.e.msg.className = ''; this.e.msg.textContent = ''; this.e.count.textContent = ''; this.e.count.className = ''; this.e.warn.classList.add('hide'); this.tip(''); this.drawMap(race.track); this.e.slot.innerHTML = ''; this.e.titem.innerHTML = ''; this.item = undefined; this.e.rank.classList.toggle('hide', race.solo); }
   finish() { this.tip(''); for (const k of ['slot', 'slotkey', 'map', 'speed', 'warn', 'touch']) this.e[k].style.visibility = 'hidden'; }
   intro(on) { this.e.warn.style.visibility = ''; for (const k of ['slot', 'slotkey', 'rank', 'laps', 'map', 'speed']) this.e[k].style.visibility = on ? 'hidden' : ''; this.e.bars.classList.toggle('hide', !on); this.e.skip.classList.toggle('hide', !on); this.e.skip.textContent = this.g.phone ? 'Tap to skip' : 'Press any key to skip'; this.e.touch.style.visibility = on ? 'hidden' : ''; }
   bounce(k) { const n = this.e[k]; n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop'); }

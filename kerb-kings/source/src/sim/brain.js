@@ -37,6 +37,7 @@ export class Brain {
     const c = this.car, t = this.race.track; let want = 0;
     for (const o of this.race.cars) { if (o === c || o.rescue > 0) continue; const g = t.gap(o.s, c.s); if (g > 1 && g < 15 && Math.abs(o.d - c.d) < 2.4 && o.v < c.v + 1) want += (c.d >= o.d ? 1 : -1) * 2.8; }
     for (const o of this.race.items.oils) { const g = t.gap(o.s, c.s); if (g > 1 && g < 32 && Math.abs(o.d - c.d) < 2.2) want += (c.d >= o.d ? 1 : -1) * 3.2; }
+    for (const h of this.race.hazards.list) { const g = t.gap(h.s, c.s); if (h.live && g > 1 && g < 36 && Math.abs(h.d - c.d) < 3.4) want += (c.d >= h.d ? 1 : -1) * 3.6; }
     this.shift += (clamp(want, -4, 4) - this.shift) * Math.min(1, dt * 3);
   }
   unstick(dt) {

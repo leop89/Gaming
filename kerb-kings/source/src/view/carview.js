@@ -65,5 +65,5 @@ export class CarView {
     const on = spinY || tr || flip; if (!on && !this.carried) return; this.carried = on; const b = this.body; if (!this.rig) { this.rig = new THREE.Group(); this.root.add(this.rig); for (const w of this.wheels) this.rig.add(w.k); } this.rig.rotation.set(flip, spinY, tr); this.rig.position.y = on ? b.position.y : 0;
   }
   portrait(on) { this.shadow.visible = on; }
-  free() { this.actor.free(); this.headMat.dispose(); this.fire.dispose(); this.scene.remove(this.root, this.shadow); this.mat.userData.u.uLiv.value.dispose(); this.mat.dispose(); this.plate.material.map.dispose(); this.plate.material.dispose(); this.glass.dispose(); this.shadow.material.dispose(); this.shadow.geometry.dispose(); this.shield.geometry.dispose(); this.shield.material.dispose(); }
+  free() { this.actor.free(); this.headMat.dispose(); this.fire.dispose(); this.scene.remove(this.root, this.shadow); this.mat.userData.u.uLiv.value.dispose(); this.mat.dispose(); this.plate.geometry.dispose(); this.plate.material.map.dispose(); this.plate.material.dispose(); this.glass.dispose(); this.shadow.material.dispose(); this.shadow.geometry.dispose(); this.shield.geometry.dispose(); this.shield.material.dispose(); }
 }

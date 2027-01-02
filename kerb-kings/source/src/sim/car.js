@@ -6,8 +6,8 @@ export const blank = () => ({ throttle: 0, brake: 0, steer: 0, drift: false, ite
 
 export class Car {
   constructor(track, who, slot, emit) {
-    Object.assign(this, { track, who, slot, emit, id: slot });
-    this.topMul = stat(who.top, 0.016); this.accMul = stat(who.accel, 0.09); this.gripMul = stat(who.grip, 0.045); this.mass = stat(who.weight, 0.16);
+    Object.assign(this, { track, who, slot, emit, id: slot }); const L = track.level; this.g = CAR.gravity * (L.gravity || 1); this.ice = L.slip || 1;
+    this.topMul = stat(who.top, 0.016); this.accMul = stat(who.accel, 0.09); this.gripMul = stat(who.grip, 0.045) * (L.grip || 1); this.mass = stat(who.weight, 0.16);
     const s = track.start - 7 - slot * 5.2, d = slot % 2 ? 3.3 : -3.3;
     this.input = blank(); this.place(s, d); this.prog = -7 - slot * 5.2; this.rank = slot + 1;
     Object.assign(this, { lap: 0, laps: [], lapStart: 0, done: 0, bolts: 0, item: null, count: 0, roll: 0, wrong: 0, airTime: 0, trick: 0, stuck: 0, falls: 0, hits: 0, best: this.prog });
@@ -49,7 +49,7 @@ export class Car {
   doDrift(i, dt) {
     const fresh = i.drift && !this.pressed; this.pressed = i.drift;
     if (fresh && this.air && !this.trick && this.airTime > 0.06) { this.trick = Math.abs(i.steer) > 0.3 ? Math.sign(i.steer) : 1; this.emit('trick', this); }
-    if (fresh && !this.air && this.v > DRIFT.minSpeed && !this.spin) { this.vy = DRIFT.hop; this.air = true; this.airTime = 0; this.hopped = true; this.emit('hop', this); }
+    if (fresh && !this.air && this.v > DRIFT.minSpeed && !this.spin) { this.vy = DRIFT.hop * (this.track.level.gravity || 1); this.air = true; this.airTime = 0; this.hopped = true; this.emit('hop', this); }
     if (!this.drift && i.drift && Math.abs(i.steer) > 0.3 && this.v > DRIFT.minSpeed && !this.trick && (!this.air || this.hopped)) { this.drift = Math.sign(i.steer); this.charge = 0; this.level = 0; this.emit('drift', this); }
     if (!this.drift) return;
     if (!i.drift || this.v < 11) return this.endDrift(i.drift === false && this.v >= 11);
@@ -90,7 +90,7 @@ export class Car {
   }
   doTurn(dt) {
     const r = (this.turnRate() + this.helping()) * (this.air && !this.hopped ? 0.35 : 1);
-    this.rate += (r - this.rate) * (1 - Math.exp(-dt * CAR.settle)); if (Math.abs(this.v) < 1) this.rate = r; this.yaw -= this.rate * dt;
+    this.rate += (r - this.rate) * (1 - Math.exp(-dt * CAR.settle * this.ice * this.ice)); if (Math.abs(this.v) < 1) this.rate = r; this.yaw -= this.rate * dt;
     const want = this.drift ? this.drift * (0.42 + 0.16 * this.steer * this.drift) : clamp(r * 0.07, -0.12, 0.12);
     this.slide += (want - this.slide) * Math.min(1, dt * 6.5);
   }
@@ -107,16 +107,16 @@ export class Car {
   doHeight(dt) {
     const g = this.track.ground(this.s, this.d);
     if (!this.air) {
-      const rise = (g - this.y) / dt, fall = this.slopeV - CAR.gravity * dt;
-      if (rise < fall - 2.2) { this.air = true; this.hopped = false; this.airTime = 0; this.vy = Math.min(13, this.slopeV); this.emit('fly', this); } else { this.y = g; this.slopeV += (rise - this.slopeV) * 0.5; }
+      const rise = (g - this.y) / dt, fall = this.slopeV - this.g * dt;
+      if (rise < fall - 2.2 - (this.track.level.gravity && Math.abs(this.track.gap(this.track.lip, this.s)) > 8 ? 60 : 0)) { this.air = true; this.hopped = false; this.airTime = 0; this.vy = Math.min(13, this.slopeV) * (this.track.level.gravity ? 0.66 : 1); this.emit('fly', this); } else { this.y = g; this.slopeV += (rise - this.slopeV) * 0.5; }
     }
     if (!this.air) return;
-    this.airTime += dt; this.vy -= CAR.gravity * dt; this.y += this.vy * dt;
-    if (this.y < -0.6) { this.falls++; this.emit('splash', this); this.rescue = HIT.rescue; this.v = 0; this.endDrift(false); this.trick = 0; this.air = false; return; }
+    this.airTime += dt; this.vy -= this.g * dt; this.y += this.vy * dt;
+    if (this.y < (this.track.home ? -0.6 : this.track.height(this.s, 0) - 12)) { this.falls++; this.emit('splash', this); this.rescue = HIT.rescue; this.v = 0; this.endDrift(false); this.trick = 0; this.air = false; return; }
     if (this.y <= g && g > -50) this.landed(g);
   }
   landed(g) {
-    if (this.y < g - 2.5) { this.y = -0.7; return; } // hit the quay wall: into the sea
+    if (this.y < g - 2.5) { this.y -= 30; return; } // hit the quay wall: into the sea
     const hard = -this.vy; this.y = g; this.air = false; this.vy = 0; this.slopeV = 0;
     if (this.airTime > 0.35) { this.emit('land', this, { hard, time: this.airTime }); if (this.trick) this.addBoost(BOOST.trick * Math.min(1.8, 0.6 + this.airTime), 'trick'); }
     this.trick = 0; this.hopped = false;

@@ -1,6 +1,6 @@
 KERB KINGS
 
-Cars, drivers, town, track, trees, boats, sky, sea, sound and music: original, made for this game in code and in Blender.
+Cars, drivers, all eleven tracks and everything beside them, trees, boats, sky, sea, sound and music: original, made for this game in code and in Blender.
 The car makers, racing teams and sponsors are invented. Any likeness to real ones is not intended.
 
 Asphalt, paving, plaster, stone and timber surfaces: "Asphalt 04", "Square Concrete Pavers", "Concrete Wall 008",

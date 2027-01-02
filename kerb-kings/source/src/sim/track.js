@@ -1,6 +1,7 @@
+import { levelById } from './levels.js';
 // The circuit: a closed curve with height, width, walls and the harbour jump.
 // d is the sideways distance from the middle of the road; right is positive.
-const PTS = [ // x, z, height, half width
+const PORTO = [ // x, z, height, half width
   [-118, 0, 3, 8.5], [0, 0, 3, 9], [112, -2, 3, 9], [172, -22, 4, 8.5], [202, -72, 7.5, 8], [182, -126, 12.5, 7.5],
   [124, -146, 17, 7.5], [72, -138, 20, 7.5], [32, -164, 23, 7.5], [20, -214, 26.5, 7.5], [-26, -244, 29, 8], [-76, -224, 30, 8],
   [-98, -176, 29, 7.5], [-142, -150, 28, 7.5], [-192, -168, 28.5, 8], [-244, -188, 27, 8], [-298, -164, 23, 8], [-332, -106, 18, 8],
@@ -10,7 +11,7 @@ const STEP = 2;
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
-function sampleCurve() {
+function sampleCurve(PTS) {
   const fine = [], n = PTS.length;
   for (let i = 0; i < n; i++) for (let k = 0; k < 64; k++) {
     const p = [PTS[(i + n - 1) % n], PTS[i], PTS[(i + 1) % n], PTS[(i + 2) % n]];
@@ -22,8 +23,9 @@ function sampleCurve() {
 }
 
 export class Track {
-  constructor() {
-    const { fine, at, len } = sampleCurve(), n = Math.round(len / STEP);
+  constructor(id = 'porto') {
+    this.level = levelById[id] || levelById.porto; this.id = this.level.id; this.home = this.id === 'porto';
+    const { fine, at, len } = sampleCurve(this.level.pts || PORTO), n = Math.round(len / STEP);
     this.n = n; this.len = len; this.step = len / n;
     for (const k of ['x', 'z', 'y', 'half', 'tx', 'tz', 'curve', 'bank', 'wallL', 'wallR', 'line']) this[k] = new Float32Array(n);
     for (let i = 0, j = 0; i < n; i++) {
@@ -47,10 +49,20 @@ export class Track {
       c[i] = (this.tx[a] * this.tz[b] - this.tz[a] * this.tx[b]) / (2 * this.step);
     }
     this.curve = this.blur(c, 3); this.y = this.blur(this.y, 5);
-    const soft = this.blur(c, 9); for (let i = 0; i < n; i++) this.bank[i] = Math.max(-0.1, Math.min(0.1, -soft[i] * 2.6));
+    const soft = this.blur(c, 9); for (let i = 0; i < n; i++) this.bank[i] = Math.max(-0.1, Math.min(0.1, -soft[i] * 2.6)) * (this.level.bank ? this.level.bank / 2.6 : 1);
   }
   near(x, z) { let best = 1e9, k = 0; for (let i = 0; i < this.n; i++) { const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2; if (d < best) { best = d; k = i; } } return k * this.step; }
+  // Everything a new track needs, worked out from its shape: jump, boosts, item rows, nuts.
+  plan() {
+    const L = this.level; this.start = this.near(20, 0); this.lip = Math.round(this.near(...L.lip) / this.step) * this.step; const g = L.gap || 42; this.land = this.lip + Math.round(g / this.step) * this.step; this.gallery = [-999, -999]; this.town = [-999, -999];
+    const calm = (a, b) => { let best = 9, at = a; for (let s = a; s < b; s += 4) { let m = 0; for (let k = -8; k <= 22; k += 6) m = Math.max(m, Math.abs(this.get('curve', s + k))); if (m < best - 1e-4) { best = m; at = s; } } return at; }, clear = (s) => s < this.lip - 70 || s > this.land + 30;
+    this.pads = [[this.lip - 25, 0, 9]]; const n = L.boosts || 2, from = this.start + 130; for (let i = 0; i < n + 2; i++) { const a = from + (this.len - from - 60) * i / (n + 2), s = calm(a, a + (this.len - from) / (n + 2) - 50); if (clear(s)) this.pads.push([s, i % 2 ? 3.2 : -3.2, 3.2]); }
+    this.pads = this.pads.map(([s, d, w]) => ({ s, d, w, len: 9 })); this.boxRows = [this.start + 76]; for (const f of [0.34, 0.56, 0.78]) { let s = this.len * f; while (!clear(s) || this.pads.some((p) => Math.abs(p.s - s) < 24)) s += 10; this.boxRows.push(s); } this.boxRows.push(this.land + 46);
+    this.bolts = []; for (let i = 0; i < 9; i++) { const s = this.start + 30 + (this.len - 200) * i / 9; if (!clear(s + 15) || !clear(s - 30)) continue; const c = this.get('curve', s + 12), d = Math.abs(c) > 0.008 ? Math.sign(c) * 4.2 : i % 2 ? 4 : -4; for (let k = 0; k < 6; k++) this.bolts.push([s + k * 5, Math.abs(c) > 0.008 ? d : d * (1 - k / 2.5)]); }
+    this.hazards = (L.hazards || []).map(([kind, x, z], i) => ({ kind, s: this.near(x, z), phase: i * 2.1 }));
+  }
   marks() { // named places, in metres from the start line
+    if (!this.home) { this.plan(); return this.ramp(); } this.hazards = [];
     this.start = this.near(20, 0); this.lip = this.near(-284, 43.5); this.land = this.lip + 42 - (42 % this.step);
     this.gallery = [this.near(-322, -128), this.near(-345, -28)];
     this.town = [this.near(196, -100), this.near(20, -200)];
@@ -59,16 +71,19 @@ export class Track {
     const bolts = []; const run = (s, n, d0, d1) => { for (let i = 0; i < n; i++) bolts.push([s + i * 5, d0 + (d1 - d0) * i / (n - 1)]); };
     run(this.near(50, 0), 6, 4, 4); run(this.near(190, -50), 7, -5, -5); run(this.near(100, -144), 6, 3, -3); run(this.near(10, -230), 6, -4, -4);
     run(this.near(-88, -200), 6, 4, 4); run(this.near(-210, -176), 6, 0, 4); run(this.near(-340, -70), 7, -4, 4); run(this.near(-160, 14), 6, -4, 2);
-    this.bolts = bolts;
+    this.bolts = bolts; this.ramp();
+  }
+  ramp() {
     const lipI = Math.round(this.lip / this.step), flat = this.y[this.wrap(lipI)];
     for (let k = -14; k <= 0; k++) { const t = (k + 14) / 14; this.y[this.wrap(lipI + k)] = this.y[this.wrap(lipI + k)] * (1 - t) + flat * t + 4.1 * t * t; }
-    for (let i = lipI - 24; i < lipI + 44; i++) this.bank[this.wrap(i)] *= 0;
+    for (let i = lipI - 24; i < lipI + Math.round((this.land - this.lip) / this.step) + 23; i++) this.bank[this.wrap(i)] *= 0;
   }
   edges() { // how far each side is open before the barrier
     for (let i = 0; i < this.n; i++) {
       const s = i * this.step, h = this.half[i], c = this.curve[i], inTown = s > this.town[0] && s < this.town[1], gal = s > this.gallery[0] - 14 && s < this.gallery[1] + 14, jump = s > this.lip - 40 && s < this.land + 30;
       let l = inTown ? 2.2 : 5.5, r = l;
-      if (gal) l = r = 1.6; else if (jump) l = r = 0.9; else { if (c < -0.012) l += 1.5; if (c > 0.012) r += 1.5; }
+      if (!this.home) { l = r = { snow: 4.5, rocks: 4.5, rail: 2.4, stone: 3, iron: 3.4, wall: 3 }[this.level.edge] ?? 5; if (c < -0.012) l += 1.2; if (c > 0.012) r += 1.2; }
+      if (gal) l = r = 1.6; else if (jump) l = r = 0.9; else if (this.home) { if (c < -0.012) l += 1.5; if (c > 0.012) r += 1.5; }
       if (s < 190 || s > this.len - 110) { l = 3.2; r = 2.4; }
       this.wallL[i] = h + l; this.wallR[i] = h + r;
     }

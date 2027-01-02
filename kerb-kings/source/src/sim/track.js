@@ -32,9 +32,9 @@ export class Track {
       const s = i * this.step; while (at[j + 1] < s) j++;
       const a = fine[j], b = fine[(j + 1) % fine.length], t = (s - at[j]) / (at[j + 1] - at[j]);
       this.x[i] = a[0] + (b[0] - a[0]) * t; this.z[i] = a[1] + (b[1] - a[1]) * t;
-      this.y[i] = a[2] + (b[2] - a[2]) * t; this.half[i] = a[3] + (b[3] - a[3]) * t;
+      const base = (this.level.pts || PORTO)[0][2]; this.y[i] = base + (a[2] + (b[2] - a[2]) * t - base) * (this.level.hills || 1); this.half[i] = a[3] + (b[3] - a[3]) * t;
     }
-    this.shape(); this.marks(); this.edges(); this.raceLine();
+    this.shape(); this.marks(); this.edges(); this.raceLine(); this.stunts();
   }
   wrap(i) { return ((i % this.n) + this.n) % this.n; }
   blur(a, r) { const o = new Float32Array(this.n); for (let i = 0; i < this.n; i++) { let t = 0; for (let k = -r; k <= r; k++) t += a[this.wrap(i + k)]; o[i] = t / (2 * r + 1); } return o; }
@@ -49,7 +49,7 @@ export class Track {
       c[i] = (this.tx[a] * this.tz[b] - this.tz[a] * this.tx[b]) / (2 * this.step);
     }
     this.curve = this.blur(c, 3); this.y = this.blur(this.y, 5);
-    const soft = this.blur(c, 9); for (let i = 0; i < n; i++) this.bank[i] = Math.max(-0.1, Math.min(0.1, -soft[i] * 2.6)) * (this.level.bank ? this.level.bank / 2.6 : 1);
+    const soft = this.blur(c, 9); for (let i = 0; i < n; i++) this.bank[i] = Math.max(-0.1, Math.min(0.1, -soft[i] * 2.6)) * (this.home ? 1 : (this.level.bank || 4.4) / 2.6);
   }
   near(x, z) { let best = 1e9, k = 0; for (let i = 0; i < this.n; i++) { const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2; if (d < best) { best = d; k = i; } } return k * this.step; }
   // Everything a new track needs, worked out from its shape: jump, boosts, item rows, nuts.
@@ -106,7 +106,20 @@ export class Track {
   inGap(s) { const m = this.mod(s); return m > this.lip && m < this.land; }
   point(s, d = 0) { const tx = this.get('tx', s), tz = this.get('tz', s); return { x: this.get('x', s) - tz * d, z: this.get('z', s) + tx * d, tx, tz, y: this.height(s, d) }; }
   height(s, d) { return this.get('y', s) + this.get('bank', s) * d; }
-  ground(s, d) { return this.inGap(s) ? -60 : this.height(s, d); }
+  ground(s, d) { return this.inGap(s) ? -60 : this.height(s, d) + this.kick(s, d); }
+  // Stunt ramps: wedges on one side of the road, clear of everything else, where the road runs straight for long enough to land.
+  stunts() {
+    const far = (s, list, n) => list.every((q) => Math.abs(this.gap(q, s)) > n), all = []; this.kicks = [];
+    for (let s = this.start + 105; s < this.len - 110; s += 4) { if (s > this.lip - 115 && s < this.land + 75) continue; let m = 0; for (let k = -6; k <= 40; k += 4) m = Math.max(m, Math.abs(this.get('curve', s + k))); if (m < 0.0155 && far(s + 6, this.pads.map((p) => p.s), 22) && far(s + 20, this.hazards.map((h) => h.s), 42)) all.push([m, s]); }
+    for (const [, s] of all.sort((a, b) => a[0] - b[0])) if (this.kicks.length < 3 && far(s, this.kicks.map((k) => k.s), 190)) this.kicks.push({ s, len: 12, h: 1.45, w: 2.5, d: 0 });
+    this.kicks.sort((a, b) => a.s - b.s).forEach((k, i) => { const c = this.get('curve', k.s + 22); k.d = (Math.abs(c) > 0.003 ? Math.sign(c) : i % 2 ? -1 : 1) * (this.get('half', k.s) - 4.6); });
+    const mid = (this.lip + this.land) / 2; this.hoop = { s: mid, y: this.get('y', this.lip) + 3.7, r: 3.1, sweep: 4.2 };
+  }
+  hoopAt(time) { return Math.sin(time * 0.9) * this.hoop.sweep; }
+  kick(s, d) {
+    for (const k of this.kicks) { const a = this.gap(s, k.s); if (a < 0 || a > k.len) continue; const t = a / k.len, side = Math.min(1, (k.w + 0.5 - Math.abs(d - k.d)) * 2); return side > 0 ? k.h * t * (0.35 + 0.65 * t) * side : 0; }
+    return 0;
+  }
   yaw(s) { return Math.atan2(this.get('tx', s), this.get('tz', s)); }
   // Where a world position sits on the track, looking only near the last known place.
   project(x, z, hint) {

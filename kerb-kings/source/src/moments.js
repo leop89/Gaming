@@ -5,7 +5,7 @@ export function hear(g, e, v) {
   switch (e.type) {
     case 'beep': s.play('beep'); g.hud.countdown(e.n); break;
     case 'go': s.play('go'); g.hud.countdown('GO!'); g.music.play(g.trial ? 1 : 0); break;
-    case 'boost': if (mine) { s.play('boost', 0.9); d.bump(0.22); d.punch = Math.max(d.punch, 0.9); if (e.kind === 'start') g.hud.say('Perfect start!'); if (e.kind === 'draft') g.hud.say('Slingshot!'); } else if (k > 0.3) s.play('boost', k * 0.3); break;
+    case 'boost': if (mine) { s.play('boost', 0.9); d.bump(0.22); d.punch = Math.max(d.punch, 0.9); if (e.kind === 'start') g.hud.say('Perfect start!'); if (e.kind === 'draft') g.hud.say('Slingshot!'); if (e.kind === 'hoop') { g.stunts.hit(); g.hud.say('Through the hoop!'); s.play('up'); } } else if (k > 0.3) s.play('boost', k * 0.3); break;
     case 'flood': s.play('sad'); g.hud.say('Too much gas!'); break;
     case 'hop': if (mine) s.play('hop'); break; case 'charge': if (mine) s.play('charge', e.level); break;
     case 'fly': if (mine && g.race.track.gap(e.car.s, g.race.track.lip) > -3 && Math.abs(g.race.track.gap(e.car.s, g.race.track.lip)) < 6) { s.play('fly'); d.punch = 1.2; if (g.save.settings.slow && !g.race.over) g.slowFor = 0.62; s.cheer = 0.14; } break;

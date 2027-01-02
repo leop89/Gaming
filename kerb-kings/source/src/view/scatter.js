@@ -5,6 +5,7 @@ import { inland as harbour } from './land.js';
 import { walled } from './road.js';
 import { shared } from './sun.js';
 import { dress } from './dressing.js';
+import { showpieces } from './showpieces.js';
 import { buildCity } from './city.js';
 const COLS = ['#e3122c', '#1565ff', '#ffc21a', '#12a150', '#ff7a1a', '#ffffff', '#7b3fe4', '#16c3d8', '#ff4fa0', '#22252c'].map((c) => new THREE.Color(c));
 export class Scatter {
@@ -53,7 +54,7 @@ export class Scatter {
   }
   // Group by 130 m squares so whole squares off screen cost nothing.
   build() {
-    if (this.track.home) { this.landmarks(); this.paddock(); this.town(); this.barriers(); this.green(); } else { dress(this); this.yachts = this.list.yacht || []; delete this.list.yacht; }
+    showpieces(this); if (this.track.home) { this.landmarks(); this.paddock(); this.town(); this.barriers(); this.green(); } else { dress(this); this.yachts = this.list.yacht || []; delete this.list.yacht; }
     for (const [name, all] of Object.entries(this.list)) for (const part of [name, name + '_leaf']) {
       const geo = this.models[part]; if (!geo) continue; const cells = {}; for (const o of all) (cells[`${Math.floor(o.x / 130)},${Math.floor(o.z / 130)}`] ||= []).push(o);
       const mat = part.endsWith('_leaf') ? this.mats.leaf : name.startsWith('fan') ? this.mats.fan : name === 'balloon' || name === 'parasol' || name === 'board' ? this.mats.tint : this.mats.world;

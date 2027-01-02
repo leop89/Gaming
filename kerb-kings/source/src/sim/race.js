@@ -30,7 +30,7 @@ export class Race {
     if (before < 0) this.launch();
     for (const b of this.brains) b.update(DT); if (this.auto) { this.auto.update(DT); this.human.input.item = false; }
     for (const c of this.cars) { if (c.input.item) this.items.use(c, c.input.back); c.input.item = false; }
-    for (const c of this.cars) c.update(DT);
+    for (const c of this.cars) { c.clock = this.time; c.update(DT); }
     this.bumps(); this.items.update(DT); this.hazards.update(DT); this.slipstream(); this.laptimes(); this.rankings(); this.wrongWay();
   }
   countdown(input) {

@@ -12,6 +12,7 @@ A browser kart racer. Play it at https://leop89.github.io/Gaming/kerb-kings/
 | `src/sim/` | Rules: track, cars, items, computer drivers, race. Runs without graphics |
 | `src/sim/levels.js` | The twelve tracks: shape, jump, hazards, grip, gravity |
 | `src/view/` | Drawing: world, cars, effects, camera |
+| `src/view/spectacle.js`, `showpieces.js`, `stunts.js` | The giants, the things you drive through, ramps and hoops |
 | `src/view/looks.js`, `dressing.js` | How each track looks: light, sky, plants, buildings, weather |
 | `src/audio/` | Engines, sounds and music, all made by code |
 | `src/ui/` | Menus, race display, touch buttons |

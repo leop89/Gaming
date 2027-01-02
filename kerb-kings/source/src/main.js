@@ -14,6 +14,8 @@ import { Props } from './view/props.js';
 import { Effects } from './view/effects.js';
 import { Life } from './view/life.js';
 import { Places } from './view/places.js';
+import { Spectacle } from './view/spectacle.js';
+import { Stunts } from './view/stunts.js';
 import { LEVELS_LIST, levelById } from './sim/levels.js';
 import { Podium } from './view/podium.js';
 import { Director } from './view/camera.js';
@@ -36,7 +38,7 @@ class Game {
   // Builds the place for the current track and everything that lives in it.
   async settle() {
     const s = this.save.settings, t = this.track; this.world = await buildWorld(this.r, t, this.q, (p, w) => { document.querySelector('#bar i').style.transform = `scaleX(${p})`; document.querySelector('#load p').textContent = w; }); const w = this.world;
-    this.models = { cars: w.cars, folk: w.folk, world: w.world, mats: w.mats }; this.scene = w.scene; this.props = new Props(this.scene, this.models, t); this.fx = new Effects(this.scene, t.id); this.life = new Life(this.scene, this.models, t, this.fx, w.yachts, s.quality === 'low' ? 0.5 : 1); this.places = new Places(this.scene, this.models, t, this.fx, w); this.podium = new Podium(this.scene, t); this.dir = new Director(t, s); this.post.last.uniforms.expo.value = w.look.expo; this.music.tune = w.look.music;
+    this.models = { cars: w.cars, folk: w.folk, world: w.world, mats: w.mats }; this.scene = w.scene; this.props = new Props(this.scene, this.models, t); this.fx = new Effects(this.scene, t.id); this.life = new Life(this.scene, this.models, t, this.fx, w.yachts, s.quality === 'low' ? 0.5 : 1); this.places = new Places(this.scene, this.models, t, this.fx, w); this.show = new Spectacle(this.scene, this.models, t, this.fx, w); this.stunts = new Stunts(this.scene, this.models, t, this.fx); this.podium = new Podium(this.scene, t); this.dir = new Director(t, s); this.post.last.uniforms.expo.value = w.look.expo; this.music.tune = w.look.music;
     this.beam = null; if (w.look.night) { const b = this.beam = new THREE.SpotLight(0xffefcf, 620 * w.look.night, 75, 0.56, 0.7, 1.7); this.scene.add(b, b.target); }
   }
   curtain(on, name = '') { // the loading screen
@@ -92,7 +94,7 @@ class Game {
     if (live) { this.time += dt; if (this.freeze > 0) this.freeze -= dt; else { const want = this.slowFor > 0 ? 0.42 : 1; this.slowFor -= dt; this.scale += (want - this.scale) * Math.min(1, dt * (want < 1 ? 16 : 7)); step = dt * this.scale; } }
     if (this.mode !== 'pick' && this.mode !== 'intro') { this.acc += step; let n = 0; while (this.acc >= DT && n++ < 7) { this.acc -= DT; this.advance(inp); inp.item = false; } if (n >= 7) this.acc = 0; }
     if (this.mode === 'intro') { if (this.dir.introDone || this.skip) { this.dir.introDone = false; this.grid(); } }
-    const a = this.acc / DT; for (const v of this.views) v.draw(a, step || 1e-4, this.time, this.views); this.dir.update(this.view, live ? dt : 0, this.mode === 'race' && inp.back); const cam = this.dir.cam; for (const v of this.views) v.detail(cam.position); this.view && this.world.sun.follow(this.mode === 'intro' ? cam.position : this.focusPoint(cam)); this.world.update(this.time, cam, this.wind()); this.props.sync(this.race, this.time, step); this.fx.drive(this.views, step, cam.position); this.life.update(step, this.time, this.views, this.race, (n, x, z) => this.near(n, x, z)); this.places.update(step, this.time, this.race, cam, (n, x, z) => this.near(n, x, z)); if (this.places.boom) { this.places.boom = false; if (this.mode === 'race') this.sound.play('fire', 0.6); } if (this.beam) this.shine(); this.podium.update(step, this.views, this.fx, (n) => this.sound.play(n), cam); this.fx.sparks.update(step);
+    const a = this.acc / DT; for (const v of this.views) v.draw(a, step || 1e-4, this.time, this.views); this.dir.update(this.view, live ? dt : 0, this.mode === 'race' && inp.back); const cam = this.dir.cam; for (const v of this.views) v.detail(cam.position); this.view && this.world.sun.follow(this.mode === 'intro' ? cam.position : this.focusPoint(cam)); this.world.update(this.time, cam, this.wind()); this.props.sync(this.race, this.time, step); this.fx.drive(this.views, step, cam.position); this.life.update(step, this.time, this.views, this.race, (n, x, z) => this.near(n, x, z)); this.places.update(step, this.time, this.race, cam, (n, x, z) => this.near(n, x, z)); this.show.update(step, this.time, this.race, cam, (n, x, z) => this.near(n, x, z)); this.stunts.update(step, this.time, this.race, cam); if (this.places.boom) { this.places.boom = false; if (this.mode === 'race') this.sound.play('fire', 0.6); } if (this.beam) this.shine(); this.podium.update(step, this.views, this.fx, (n) => this.sound.play(n), cam); this.fx.sparks.update(step);
     if (this.mode === 'race') { this.hud.update(this.race, this.race.human, dt); this.sound.drive(this.race, this.race.human, cam, dt); if (this.race.over && (this.ended += dt) > 3.2) this.finish(); } const u = this.post.last.uniforms; u.speed.value = this.dir.speed; u.punch.value = this.dir.punch; u.time.value = this.time; this.r.info.reset(); this.post.render(this.scene, cam);
   }
   wind() { const c = this.view?.car, v = this.gust ||= new THREE.Vector3(); return c && this.dir.mode === 'chase' ? v.set(Math.sin(c.yaw) * c.v, c.vy || 0, Math.cos(c.yaw) * c.v) : v.set(0, 0, 0); }

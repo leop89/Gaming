@@ -8,7 +8,7 @@ export const CAR = {
   help: 2.6, helpGrip: 0.5,                 // steering help: straightens the car and eases it into bends
   offroad: 0.52, kerb: 0.97, radius: 1.22, gravity: 24, bolt: 0.32, maxBolts: 10,
 };
-export const BOOST = { top: 56, accel: 70, pad: 1.05, leap: 1.5, start: 1.2, draft: 0.9, trick: 0.8, nitro: 1.5 };
+export const BOOST = { top: 56, accel: 70, pad: 1.05, leap: 1.5, start: 1.2, draft: 0.9, trick: 0.8, hoop: 1.3, nitro: 1.5 };
 export const DRIFT = { levels: [0.8, 1.75, 2.9], boosts: [0.55, 1.0, 1.7], minSpeed: 15, hop: 2.1 };
 export const HIT = { spin: 1.15, safe: 2.2, keep: 0.25, bolts: 3, rescue: 2.2 };
 export const ITEM = {

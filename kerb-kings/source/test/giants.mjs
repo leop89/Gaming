@@ -1,0 +1,10 @@
+// Pictures of each track's ramps, drive-through giants, jump and sky. node test/giants.mjs [track ...]
+import { open, hold, run, snap } from './shoot.mjs';
+const all = ['porto', 'cove', 'harvest', 'thunder', 'frost', 'canyon', 'neon', 'temple', 'hollow', 'magma', 'orbit', 'snack'], want = process.argv.slice(2), { p, errors, close } = await open({ w: 960, h: 540, settings: { blur: false, slow: false } }); await hold(p); await p.click('[data-d=computer]');
+for (const t of want.length ? want : all) {
+  await p.evaluate(async (id) => { const g = window.game; await g.enter(id); g.sawIntro.add(id); g.startRace({ trial: true }); g.race.takeOver(); document.getElementById('ui').style.visibility = 'hidden'; }, t); await hold(p); await run(p, 4);
+  const go = async (what, v, secs, i) => { await p.evaluate(([w, v]) => { const g = window.game, T = g.track, k = T.kicks[1] || T.kicks[0], s = { hole: (g.world.hole ?? T.land + 10) - 52, kick: k.s - 16, jump: T.lip - 104, line: T.start - 62 }[w]; g.race.human.place(s, w === 'kick' ? k.d : 0); g.race.human.v = v; g.dir.fresh = true; }, [what, v]); await run(p, secs); await snap(p, `shots/g-${t}-${i}.png`); };
+  await go('kick', 34, 0.45, 0); await go('hole', 30, 0.35, 1); await go('jump', 42, 2.35, 2); await go('jump', 42, 3.0, 3); await go('line', 30, 0.5, 4); await p.evaluate(() => { const g = window.game; g.race.human.place(g.track.len * 0.5, 0); g.show.leads.forEach((l) => { l.race = null; }); }); await run(p, 3.5); await snap(p, `shots/g-${t}-4.png`);
+  await p.evaluate(() => { const g = window.game, o = g.show.open, T = g.track, B = g.world.land.box, u = g.dir.update, c = g.dir.cam, y = Math.max(...T.y); g.dir.update = () => { c.position.set((B[0] + B[1]) / 2 + 60, y + 105, B[3] + (T.z[200] < -20 ? 10 : 60)); c.lookAt((B[0] + B[1]) / 2, y * 0.5, (B[2] + B[3]) / 2 - 20); c.fov = 62; c.updateProjectionMatrix(); c.updateMatrixWorld(); }; }); await snap(p, `shots/g-${t}-5.png`);
+}
+console.log(errors.length ? errors : 'No errors.'); await close();

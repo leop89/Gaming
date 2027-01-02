@@ -100,15 +100,19 @@ export class Car {
     const f = Math.exp(-dt * 5); this.px *= f; this.pz *= f;
     if (this.air && !this.hopped && this.airTime > 0.15 && Math.abs(this.d) > 4.5) { const q = (Math.abs(this.d) - 4.5) * Math.sign(this.d) * dt * 2.2, tx = this.track.get('tx', this.s), tz = this.track.get('tz', this.s); this.x += tz * q; this.z -= tx * q; } // the big jump eases you back over the landing
     const p = this.track.project(this.x, this.z, this.s), ds = this.track.gap(p.s, this.s);
-    this.prog += ds; this.s = p.s; this.d = p.d;
+    this.prog += ds; this.os = this.s; this.s = p.s; this.d = p.d; this.hoop();
     const half = this.track.get('half', p.s), over = Math.abs(p.d) - half;
     this.rough = over > 0.9 && !this.air; this.onKerb = over > -0.3 && over <= 0.9 && !this.air;
+  }
+  hoop() { // the ring that hangs over the big jump
+    const h = this.track.hoop, a = this.track.gap(this.os, h.s), b = this.track.gap(this.s, h.s); if (!this.air || a > 0 || b <= 0 || a < -9) return;
+    if (Math.hypot(this.d - this.track.hoopAt(this.clock || 0), this.y + 0.6 - h.y) < h.r + 0.4) this.addBoost(BOOST.hoop, 'hoop');
   }
   doHeight(dt) {
     const g = this.track.ground(this.s, this.d);
     if (!this.air) {
       const rise = (g - this.y) / dt, fall = this.slopeV - this.g * dt;
-      if (rise < fall - 2.2 - (this.track.level.gravity && Math.abs(this.track.gap(this.track.lip, this.s)) > 8 ? 60 : 0)) { this.air = true; this.hopped = false; this.airTime = 0; this.vy = Math.min(13, this.slopeV) * (this.track.level.gravity ? 0.66 : 1); this.emit('fly', this); } else { this.y = g; this.slopeV += (rise - this.slopeV) * 0.5; }
+      if (rise < fall - 2.2 - (this.track.level.gravity && Math.abs(this.track.gap(this.track.lip, this.s)) > 8 && !this.track.kick(this.os ?? this.s, this.d) ? 60 : 0)) { this.air = true; this.hopped = false; this.airTime = 0; this.vy = Math.min(13, this.slopeV) * (this.track.level.gravity ? 0.66 : 1); this.emit('fly', this); } else { this.y = g; this.slopeV += (Math.min(rise, 13) - this.slopeV) * 0.5; }
     }
     if (!this.air) return;
     this.airTime += dt; this.vy -= this.g * dt; this.y += this.vy * dt;

@@ -21,7 +21,7 @@ export class Race {
   emit(type, car, data) { this.events.push({ type, car, ...data }); }
   drain() { const e = this.events; this.events = []; return e; }
   ahead(c) { return this.order[this.order.indexOf(c) - 1] || null; }
-  takeOver() { if (this.human && !this.auto) { this.human.assist = false; this.human.sens = 1; this.auto = new Brain(this, this.human, 'normal'); this.auto.wait = 99; } } // after the flag the car drives itself
+  takeOver() { if (this.human && !this.auto) { this.human.assist = false; this.human.sens = this.human.bite = 1; this.auto = new Brain(this, this.human, 'normal'); this.auto.wait = 99; } } // after the flag the car drives itself
   update(input) {
     const before = this.time; this.time += DT;
     if (this.human && input && !this.auto) Object.assign(this.human.input, input);

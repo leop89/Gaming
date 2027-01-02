@@ -39,8 +39,8 @@ export class Car {
   }
   // Light taps make small corrections, holding gives full lock, and changing direction starts from the middle at once.
   turnWheel(want, dt) {
-    if (want * this.steer < 0) this.steer *= 0.35;
-    const rate = Math.abs(want) < Math.abs(this.steer) ? CAR.back : Math.abs(this.steer) < 0.55 ? CAR.first : CAR.rest; this.steer += clamp(want - this.steer, -rate * dt, rate * dt);
+    if (want * this.steer < 0) this.steer *= 0.6;
+    const rate = Math.abs(want) < Math.abs(this.steer) ? CAR.back : Math.abs(this.steer) < 0.55 ? CAR.first * (this.bite || 1) : CAR.rest * (this.bite || 1); this.steer += clamp(want - this.steer, -rate * dt, rate * dt);
   }
   doRescue(dt) {
     this.rescue -= dt;
@@ -92,7 +92,7 @@ export class Car {
     const r = (this.turnRate() + this.helping()) * (this.air && !this.hopped ? 0.35 : 1);
     this.rate += (r - this.rate) * (1 - Math.exp(-dt * CAR.settle)); if (Math.abs(this.v) < 1) this.rate = r; this.yaw -= this.rate * dt;
     const want = this.drift ? this.drift * (0.42 + 0.16 * this.steer * this.drift) : clamp(r * 0.07, -0.12, 0.12);
-    this.slide += (want - this.slide) * Math.min(1, dt * 8);
+    this.slide += (want - this.slide) * Math.min(1, dt * 6.5);
   }
   move(dt) {
     this.ox = this.x; this.oz = this.z;

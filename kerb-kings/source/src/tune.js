@@ -3,9 +3,9 @@ export const DT = 1 / 60;
 export const RACERS = 8;
 export const CAR = {
   top: 40, accel: 19, brake: 46, reverse: 9, drag: 7,       // metres and seconds
-  steer: 1.45, steerLow: 2.3, driftBase: 0.85, driftAdd: 1.05,
-  first: 11, rest: 2.6, back: 15, settle: 26, // steering: quick first bite, slower to full lock, quick to centre, how fast the car answers
-  help: 2.6, helpGrip: 0.7,                 // steering help: straightens the car and eases it into bends
+  steer: 1.3, steerLow: 2.0, driftBase: 0.85, driftAdd: 0.85,
+  first: 6, rest: 3, back: 12, settle: 20, // steering: first bite, build-up to full lock, return to centre, how fast the car answers
+  help: 2.6, helpGrip: 0.5,                 // steering help: straightens the car and eases it into bends
   offroad: 0.52, kerb: 0.97, radius: 1.22, gravity: 24, bolt: 0.32, maxBolts: 10,
 };
 export const BOOST = { top: 56, accel: 70, pad: 1.05, leap: 1.5, start: 1.2, draft: 0.9, trick: 0.8, nitro: 1.5 };

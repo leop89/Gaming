@@ -38,7 +38,7 @@ class Game {
   change(k, v) {
     const s = this.save.settings, old = s[k]; v = this.save.set(k, v); if (this.dir) this.dir.set = this.save.settings; if (k === 'music' || k === 'sound') this.sound.levels(this.save.settings.music, this.save.settings.sound); if (k === 'steer' || k === 'help') this.wheel(); if (k === 'counter') this.hud.e.fps.classList.toggle('hide', !v); if (k === 'quality' && v !== old) this.reload();
   }
-  wheel() { const c = this.race?.human, s = this.save.settings; if (c && !this.race.auto) { c.sens = 0.6 + 0.4 * s.steer; c.assist = s.help; } }
+  wheel() { const c = this.race?.human, s = this.save.settings; if (c && !this.race.auto) { c.sens = 0.6 + 0.4 * s.steer; c.bite = s.steer; c.assist = s.help; } }
   reload() { const u = new URL(location.href); document.getElementById('ui').style.opacity = 0; setTimeout(() => location.replace(u.pathname), 60); }
   resetSettings() { const q = this.save.settings.quality; this.save.reset(); const s = this.save.settings; for (const k of ['sound', 'steer', 'help', 'counter']) this.change(k, s[k]); if (q !== s.quality) this.reload(); }
   clear() { for (const v of this.views) v.free(); this.views = []; this.props?.clear(); this.fx?.clear(); }

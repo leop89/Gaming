@@ -1,4 +1,6 @@
 // Building fronts: walls, windows with rooms behind them, and shops.
+import { SHOPS, shopPictures } from './shops.js';
+import { FIGURES, mannequins } from './mannequins.js';
 import * as THREE from 'three';
 import { hash } from './core.js';
 import { canvasTex } from './textures.js';
@@ -8,7 +10,7 @@ import { SETTINGS } from './settings.js';
 // =====================================================================================
 //  5TH AVENUE: an endless run down a Manhattan avenue, fighting off waves of chimps
 // =====================================================================================
-export const ST = { road: 7.5, walk: 13.5, chunk: 40, ahead: 6, behind: 1, cross: 18, xwalk: 4 }; // 5th Ave: 15 m roadway (5 lanes), 6 m sidewalks; cross streets 18 m wall to wall (10 m road, 4 m sidewalks)
+export const ST = { road: 7.5, walk: 13.5, chunk: 40, ahead: 6, behind: 2, cross: 18, xwalk: 4 }; // 5th Ave: 15 m roadway (5 lanes), 6 m sidewalks; cross streets 18 m wall to wall (10 m road, 4 m sidewalks)
 const STREET_GOAL = [10000, 15000, 20000]; // score to win, by difficulty
 let nextChunk = 0;
 let bestDist = 0;
@@ -21,7 +23,9 @@ export function inCrossing(z) {
 }
 export const srand = (i, k) => hash(i * 7.31 + k * 13.7, k * 3.1 + i, 77);
 // ---------- materials ----------
-export const NYC = {};
+export const NYC = {
+  shops: [], // [shop number, side, kind of shop] for the tests
+};
 function facadeMat(tex, o) {
   (NYC.facOpt || (NYC.facOpt = [])).push(o);
   // photo-scanned wall (colour, normal and roughness in world space) with windows that have depth: a recessed reveal,
@@ -51,7 +55,8 @@ function facadeMat(tex, o) {
     uLintel: { value: o.lintel ? 1 : 0 },
     uSash: { value: o.sash ?? 1 },
     uBaseTex: { value: o.baseTex || 1.6 },
-    uKind: { value: o.kind || 0 },
+    uShopTex: { value: shopPictures() },
+    uFigTex: { value: mannequins() },
     uBaseTint: { value: new THREE.Color(o.baseTint || 0xffffff) },
   };
   m.onBeforeCompile = sh => {
@@ -66,54 +71,27 @@ function facadeMat(tex, o) {
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec3 vWP; varying vec3 vWN; uniform float uTex, uFloor, uWin, uCurtain, uShop, uLintel, uSash, uBaseTex; uniform vec2 uWx, uWy; uniform vec3 uGlass, uTrim, uBaseTint; uniform float uKind;
+      varying vec3 vWP; varying vec3 vWN; uniform float uTex, uFloor, uWin, uCurtain, uShop, uLintel, uSash, uBaseTex; uniform vec2 uWx, uWy; uniform vec3 uGlass, uTrim, uBaseTint;
       uniform sampler2D uMap, uNor, uRgh, uBaseMap, uBaseNor;
       float hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      // shop shelves: uneven rows of goods in one shop's own few colours
-      vec3 shelves(float u, float y, float seed, vec3 wallC) {
-        float row = floor(y * 2.4), fy = fract(y * 2.4), w = 5.0 + 6.0 * hh(vec2(seed, row)), ci = floor(u * w), fx = fract(u * w), r = hh(vec2(ci, row) + seed);
-        vec3 a = mix(vec3(0.5, 0.42, 0.32), vec3(0.34, 0.37, 0.4), hh(vec2(seed, 51.0))), b = mix(vec3(0.46, 0.14, 0.1), vec3(0.12, 0.24, 0.3), hh(vec2(seed, 52.0)));
-        vec3 goods = mix(mix(a, b, step(0.62, r)), vec3(0.72, 0.68, 0.6), step(0.86, r)) * (0.75 + 0.4 * hh(vec2(ci, seed)));
-        float tall = 0.35 + 0.5 * hh(vec2(ci * 1.3, row + seed)), there = step(0.1, fx) * step(fy, tall) * step(0.12, r);
-        vec3 c = mix(wallC * 0.55, goods, there); c = mix(c, vec3(0.2, 0.15, 0.1), step(0.93, fy));
-        return y > 2.5 ? wallC : c;
+      uniform sampler2D uShopTex, uFigTex;
+      float gLod, gFlip = 0.0;                                                          // how blurred a picture should be at this distance
+      // a shop's own painted back wall (shops.js): u metres along, y metres up
+      vec3 shopWall(float u, float y, float id) {
+        if (gFlip > 0.5) u = 9.6 - u; // lettering must read left to right on both sides of the street
+        return textureLod(uShopTex, vec2(clamp(u / 9.6, 0.004, 0.996) * 0.5, 1.0 - (id + 1.0 - clamp(y / 3.6, 0.01, 0.99)) / 16.0), gLod).rgb;
       }
-      vec3 shopWall(float u, float y, float seed, vec3 wallC, float kind) {
-        if (kind < 1.5) return shelves(u, y, seed, wallC);
-        if (kind < 2.5) {                                                     // clothes: rails of garments on a pale wall
-          float w = 9.0, ci = floor(u * w), r = hh(vec2(ci, seed)), rail = step(0.35, hh(vec2(floor(u / 1.6), seed + 3.0)));
-          vec3 g = mix(mix(vec3(0.12, 0.13, 0.17), vec3(0.62, 0.55, 0.45), step(0.45, r)), vec3(0.42, 0.12, 0.14), step(0.86, r)) * (0.75 + 0.45 * abs(fract(u * w) - 0.4));
-          float len = 0.55 + 0.35 * hh(vec2(floor(u / 1.6), seed + 9.0)); vec3 c = vec3(0.66, 0.63, 0.58);
-          if (rail > 0.5 && y < 1.62 && y > 1.62 - len) c = g; if (rail > 0.5 && abs(y - 1.65) < 0.02) c = vec3(0.12);
-          return c;
+      // what stands in the window itself: the shop's painted display, or dressed mannequins. a = 1 where something is there
+      vec4 display(vec2 p, float seed, float id) {
+        if (p.x < 0.05 || p.x > 9.55 || abs(p.x - 4.8) < 0.96) return vec4(0.0);
+        float y = p.y - 0.58, px = gFlip > 0.5 ? 9.6 - p.x : p.x;
+        if (y < 0.0) return vec4(vec3(0.09, 0.08, 0.07), 1.0);
+        vec4 c = y < 1.78 ? textureLod(uShopTex, vec2(0.502 + px / 9.6 * 0.496, 1.0 - (id + 1.0 - clamp(y / 1.8, 0.01, 0.99)) / 16.0), max(0.0, gLod - 0.5)) : vec4(0.0);
+        if (id == 6.0 && c.a < 0.5) {
+          float ci = floor(p.x / 0.96), x = fract(p.x / 0.96), r = hh(vec2(ci, seed)); float yy = (y - 0.1) / 2.0;
+          if (r > 0.14 && yy > 0.0 && yy < 1.0) { vec4 f = textureLod(uFigTex, vec2((mod(ci + floor(seed * 91.0), ${FIGURES}.0) + clamp(x, 0.01, 0.99)) / ${FIGURES}.0, yy), gLod * 0.8 + 0.3); return vec4(f.rgb / max(f.a, 0.05), f.a); }
         }
-        if (kind < 3.5) {                                                     // food: tiled wall, menu boards, a counter with a lit case
-          vec2 t = fract(vec2(u * 5.0, y * 10.0)); vec3 c = vec3(0.68, 0.67, 0.62) * (0.86 + 0.14 * step(0.06, t.x) * step(0.1, t.y));
-          if (y > 1.8 && y < 2.55 && fract(u / 1.5) > 0.08) { float bu = fract(u / 1.5), ln = floor(y * 11.0); c = vec3(0.13, 0.12, 0.1); if (y > 2.4) c = vec3(0.5, 0.3, 0.12); else if (fract(y * 11.0) > 0.72 && bu > 0.2 && bu < 0.42 + 0.3 * hh(vec2(ln, seed + floor(u / 1.5)))) c = vec3(0.42, 0.4, 0.35); }
-          if (y < 1.08) c = y > 0.62 ? mix(vec3(0.75, 0.6, 0.36), vec3(0.5, 0.28, 0.12), hh(vec2(floor(u * 7.0), floor(y * 9.0) + seed))) : vec3(0.26, 0.16, 0.09) * (0.8 + 0.3 * step(0.08, fract(u * 2.0)));
-          return c;
-        }
-        vec3 c = vec3(0.56, 0.5, 0.43) * (0.85 + 0.25 * hh(vec2(floor(u / 1.2), seed)));                                    // hotel lobby / jeweller: stone panels, brass, a desk, art
-        if (fract(u / 1.2) < 0.03) c = vec3(0.62, 0.46, 0.2); if (y < 1.05 && fract(u / 4.8) > 0.35 && fract(u / 4.8) < 0.8) c = vec3(0.15, 0.09, 0.06);
-        if (abs(y - 1.8) < 0.38 && abs(fract(u / 2.4) - 0.5) < 0.2) c = mix(vec3(0.14, 0.2, 0.24), vec3(0.42, 0.3, 0.16), hh(vec2(floor(u / 2.4), seed)));
         return c;
-      }
-      // what stands in the window itself: dressed figures, or a table of goods. a = 1 where something is there
-      vec4 display(vec2 p, float seed, float kind) {
-        float cell = 1.07, ci = floor(p.x / cell), x = (fract(p.x / cell) - 0.5) * cell, r = hh(vec2(ci, seed)); float y = p.y - 0.62;
-        vec3 cloth = mix(vec3(0.1, 0.12, 0.17), mix(vec3(0.3, 0.07, 0.08), vec3(0.5, 0.45, 0.36), step(0.5, hh(vec2(ci, seed + 2.0)))), step(0.4, r));
-        if (y < 0.0) return vec4(vec3(0.16, 0.14, 0.12), 1.0);
-        if (kind > 3.5) return (r > 0.45 && length(vec2(x, (y - 0.62) * 0.7)) < 0.2 + 0.05 * sin(atan(y - 0.62, x) * 9.0)) ? vec4(mix(vec3(0.1, 0.24, 0.09), vec3(0.5, 0.2, 0.24), step(0.8, hh(floor(p * 16.0)))), 1.0) : (r > 0.45 && abs(x) < 0.11 && y < 0.42) ? vec4(vec3(0.5, 0.46, 0.4), 1.0) : vec4(0.0);      // potted plants
-        if (kind > 1.5 && kind < 2.5) {
-          if (r < 0.22) return vec4(0.0);
-          if (length(vec2(x, (y - 1.72) * 0.8)) < 0.1) return vec4(0.78, 0.72, 0.64, 1.0);
-          float half_ = y > 0.85 ? mix(0.15, 0.23, smoothstep(0.85, 1.45, y)) : mix(0.2, 0.15, y / 0.85);
-          if (y < 1.55 && abs(x) < half_ && !(y < 0.72 && r < 0.6 && abs(x) < 0.02)) return vec4(cloth * (y < 0.85 && r < 0.6 ? 0.45 : 1.0) * (1.1 - abs(x) * 3.2) * (0.86 + 0.14 * sin(x * 60.0 + y * 7.0)) * (abs(y - 0.86) < 0.025 ? 0.35 : 1.0), 1.0);
-          return vec4(0.0);
-        }
-        float h = (kind > 2.5 ? 0.1 : 0.18) + (kind > 2.5 ? 0.14 : 0.4) * hh(vec2(floor(p.x * 3.2), seed));
-        if (y < h && fract(p.x * 3.2) > 0.14) return vec4(mix(cloth, vec3(0.66, 0.6, 0.5), hh(vec2(floor(p.x * 3.2), seed + 7.0))) * (0.7 + 0.5 * y / h), 1.0);
-        return vec4(0.0);
       }
       // a room behind the glass: ray from the glass point o (u along the wall, y up, z into the building) through box [0,W]x[0,H]x[0,D]
       vec3 room(vec3 o, vec3 d, float W, float H, float D, float seed, float shop, float office, out float lightK) {
@@ -121,21 +99,21 @@ function facadeMat(tex, o) {
         float tu = ((d.x > 0.0 ? W : 0.0) - o.x) * inv.x, ty = ((d.y > 0.0 ? H : 0.0) - o.y) * inv.y, tz = (D - o.z) * inv.z;
         float t = min(min(tu, ty), tz); vec3 p = o + d * t;
         vec3 wallC = mix(vec3(0.62, 0.58, 0.52), vec3(0.55, 0.6, 0.62), hh(vec2(seed, 3.0))) * mix(0.7, 1.1, hh(vec2(seed, 5.0)));
-        if (shop > 0.5) wallC = mix(vec3(0.42, 0.4, 0.37), vec3(0.3, 0.24, 0.2), hh(vec2(seed, 9.0)));
+        if (shop > -0.5) wallC = mix(vec3(0.42, 0.4, 0.37), vec3(0.3, 0.24, 0.2), hh(vec2(seed, 9.0)));
         vec3 c;
         if (t == tz) {                                                       // back wall, with furniture / shelves along the bottom
           c = wallC;
-          if (shop > 0.5) c = shopWall(p.x, p.y, seed, wallC, shop);
+          if (shop > -0.5) c = shopWall(p.x, p.y, shop);
           else if (office > 0.5) c = mix(c, vec3(0.16, 0.17, 0.19), step(p.y, 0.8) * 0.8);
           else { float f = step(p.y, 0.9) * step(0.2 + 0.5 * hh(vec2(seed, 7.0)), p.x / W) * step(p.x / W, 0.55 + 0.4 * hh(vec2(seed, 8.0)));
                  c = mix(c, mix(vec3(0.25, 0.18, 0.12), vec3(0.32, 0.3, 0.28), hh(vec2(seed, 11.0))), f);            // a sofa / dresser
                  float art = step(abs(p.x / W - 0.5), 0.12) * step(abs(p.y - 1.75), 0.3);
                  c = mix(c, mix(vec3(0.15, 0.2, 0.3), vec3(0.5, 0.35, 0.2), hh(vec2(seed, 13.0))), art * step(0.5, hh(vec2(seed, 12.0)))); }
         } else if (t == ty) {
-          if (d.y < 0.0) { c = office > 0.5 ? vec3(0.22, 0.22, 0.24) : (shop > 0.5 ? vec3(0.55, 0.52, 0.48) : vec3(0.32, 0.2, 0.12) * (0.8 + 0.3 * step(0.5, fract(p.x * 4.0)))); }
+          if (d.y < 0.0) { c = office > 0.5 ? vec3(0.22, 0.22, 0.24) : (shop > -0.5 ? mix(vec3(0.3, 0.2, 0.13), vec3(0.5, 0.48, 0.44), step(0.5, hh(vec2(shop, 4.0)))) * (0.85 + 0.15 * step(0.5, fract(p.x * 2.0 + floor(p.z * 2.0) * 0.5))) : vec3(0.32, 0.2, 0.12) * (0.8 + 0.3 * step(0.5, fract(p.x * 4.0)))); }
           else { c = vec3(0.5, 0.49, 0.47); float lamp = office > 0.5 ? step(0.7, fract(p.z * 0.5)) * step(0.3, fract(p.x * 0.6)) : smoothstep(0.5, 0.15, length(vec2(p.x - W * 0.5, p.z - D * 0.5)));
-                 c += lamp * vec3(1.3, 1.2, 1.0) * (shop > 0.5 ? 0.6 : 1.0); }
-        } else c = shop > 0.5 ? shopWall(p.z, p.y, seed + 4.0, wallC, shop) * 0.85 : wallC * 0.78;
+                 c += lamp * vec3(1.3, 1.2, 1.0) * (shop > -0.5 ? 0.6 : 1.0); }
+        } else c = shop > -0.5 ? shopWall(d.x > 0.0 ? 9.2 - p.z : p.z + 0.4, p.y, shop) * 0.8 : wallC * 0.78;
         lightK = 1.0 - 0.45 * clamp(t * abs(d.z) / D, 0.0, 1.0);             // darker towards the back
         return c;
       }`,
@@ -149,7 +127,7 @@ function facadeMat(tex, o) {
       vec2 tuv = base ? vec2(fu, fy) / uBaseTex : (wall ? vec2(fu, fy) : vWP.xz) / uTex;
       vec3 wallTex = base ? texture2D(uBaseMap, tuv).rgb : texture2D(uMap, tuv).rgb;
       float rgh = texture2D(uRgh, tuv).g;
-      vec3 nT = (base ? texture2D(uBaseNor, tuv).xyz : texture2D(uNor, tuv).xyz) * 2.0 - 1.0;
+      vec3 nT = (base ? texture2D(uBaseNor, tuv).xyz : texture2D(uNor, tuv).xyz) * 2.0 - 1.0; nT.xy *= base ? 0.45 : 0.7;   // (the scans are rougher than dressed city stone)
       diffuseColor.rgb *= base ? wallTex * 1.05 * uBaseTint : wallTex;
       vec3 frameC = vec3(0.045, 0.045, 0.05); float isWin = 0.0, trim = 0.0, reveal = 0.0; vec3 inter = vec3(0.0); float lit = 0.0;
       vec3 vd = normalize(vWP - cameraPosition);
@@ -178,7 +156,7 @@ function facadeMat(tex, o) {
               else {
                 float W = uCurtain > 0.5 ? uWin * 2.0 : uWin, lk;
                 vec3 o = vec3(lp.x + (uCurtain > 0.5 ? mod(col, 2.0) * uWin : 0.0) + rd.x / rd.z * R, lp.y + rd.y / rd.z * R, 0.0);
-                inter = room(o, rd, W, uFloor, uCurtain > 0.5 ? 9.0 : 4.5, seed, 0.0, uCurtain, lk);
+                inter = room(o, rd, W, uFloor, uCurtain > 0.5 ? 9.0 : 4.5, seed, -1.0, uCurtain, lk);
                 float on = step(0.8, hh(vec2(seed, 40.0)));
                 lit = lk * (on > 0.5 ? 0.95 : 0.22) * (uCurtain > 0.5 ? 1.15 : 1.0);
                 inter *= on > 0.5 ? vec3(1.1, 0.95, 0.75) : vec3(1.0);
@@ -190,7 +168,8 @@ function facadeMat(tex, o) {
           }
         } else {                                                             // storefront: deep shop windows between granite piers
           float bay = 3.2, bx = fract(fu / bay) * bay, bi = floor(fu / bay), seed = hh(vec2(bi, 77.0) + uWin);
-          float shopN = floor(bi / 3.0), kind = 1.0 + mod(shopN + uKind, 4.0), ss = hh(vec2(shopN, 78.0) + uWin); bool door = mod(bi, 3.0) == 1.0, shut = ss < 0.09;
+          float shopN = floor(bi / 3.0), id = mod(shopN * 5.0 + (alongZ ? (vWN.x < 0.0 ? 5.0 : 9.0) : (vWN.z < 0.0 ? 3.0 : 11.0)), 16.0), ss = hh(vec2(shopN, id + 78.0)); // the same sum as shopAt()
+          bool door = mod(bi, 3.0) == 1.0, shut = mod(shopN + (alongZ && vWN.x < 0.0 ? 6.0 : 9.0), 11.0) < 0.5; // one shop in eleven is closed
           frameC = ss < 0.35 ? vec3(0.045, 0.045, 0.05) : ss < 0.55 ? vec3(0.03, 0.09, 0.06) : ss < 0.8 ? vec3(0.2, 0.11, 0.055) : vec3(0.42, 0.4, 0.36);
           vec2 wa = vec2(0.18, door || shut ? 0.06 : 0.55), wb = vec2(bay - 0.18, 3.3), lp = vec2(bx, fy);
           float R = 0.3; vec2 g = lp + rd.xy / rd.z * R;
@@ -199,11 +178,21 @@ function facadeMat(tex, o) {
             if (!inGlass) reveal = 1.0;
             else {
               vec2 q = (g - wa) / (wb - wa);
-              if (shut) { trim = 3.0; frameC = vec3(0.3, 0.31, 0.32) * (0.7 + 0.45 * abs(fract(g.y * 9.0) - 0.5) * 2.0); }
+              if (shut) { trim = 3.0; frameC = vec3(0.3, 0.31, 0.32) * (0.7 + 0.45 * abs(fract(g.y * 9.0) - 0.5) * 2.0);
+                // years of weather: rain streaks, rust from the slats, splashed dirt at the bottom, somebody's old poster marks
+                float streak = hh(vec2(floor(g.x * 14.0), bi)), wash = smoothstep(0.55, 1.0, streak) * smoothstep(0.2, 2.6, g.y);
+                frameC *= mix(vec3(1.0), vec3(0.62, 0.55, 0.47), wash * 0.55) * mix(0.55, 1.0, smoothstep(0.0, 0.7, g.y + streak * 0.2));
+                vec2 bill = vec2(floor(g.x / 0.5), floor((g.y - 1.0) / 0.7)); vec2 bf = abs(fract(vec2(g.x / 0.5, (g.y - 1.0) / 0.7)) - 0.5);
+                if (bill.y >= 0.0 && bill.y < 1.0 && hh(bill + bi) > 0.72 && max(bf.x, bf.y) < 0.44) frameC = mix(frameC, vec3(0.42, 0.4, 0.35), 0.55); }
               else if ((door ? step(abs(abs(q.x - 0.5) * (wb.x - wa.x) - 0.62), 0.05) + step(abs(g.y - 1.05), 0.03) * step(abs(q.x - 0.5), 0.05) : 0.0) + step(abs(q.x - 0.5) * (wb.x - wa.x), 0.03) + step(abs(g.y - 2.6), 0.03) + step(min(min(q.x, 1.0 - q.x) * (wb.x - wa.x), min(q.y, 1.0 - q.y) * (wb.y - wa.y)), 0.04) > 0.0) trim = 2.0;
-              else { isWin = 1.0; float lk, ox = g.x + mod(bi, 3.0) * bay;      // three windows look into one shop
-                inter = room(vec3(ox, g.y, 0.0), rd, bay * 3.0, 3.6, 5.0, ss, kind, 0.0, lk); lit = lk * lk * (0.5 + 0.5 * hh(vec2(ss, 41.0)));
-                vec4 dsp = display(vec2(ox, g.y) + rd.xy / rd.z * 0.7, ss, kind); if (door && abs(q.x - 0.5) * (wb.x - wa.x) < 0.75) dsp.a = 0.0; if (dsp.a > 0.5) { inter = dsp.rgb; lit = 0.85; } inter *= vec3(1.12, 1.0, 0.84); }
+              else { isWin = 1.0; gFlip = (alongZ ? vWN.x > 0.0 : vWN.z < 0.0) ? 1.0 : 0.0; gLod = clamp(log2(distance(vWP, cameraPosition) * 0.2 / max(0.3, rd.z)), 0.0, 4.0); float lk, ox = g.x + mod(bi, 3.0) * bay;      // three windows look into one shop
+                inter = room(vec3(ox, g.y, 0.0), rd, bay * 3.0, 3.6, 5.0, ss, id, 0.0, lk); lit = lk * 1.1;
+                vec4 dsp = display(vec2(ox, g.y) + rd.xy / rd.z * 0.7, ss, id);
+                inter = mix(inter * lit, dsp.rgb * 1.25, smoothstep(0.35, 0.65, dsp.a)) * vec3(1.08, 1.0, 0.88); lit = 1.0;
+                // the other side of the street in the glass, stronger the more you look along it
+                vec2 far = vec2(ox + rd.x / rd.z * 27.0, g.y + rd.y / rd.z * 27.0); float pane = step(0.3, fract(far.x / 2.4)) * step(fract(far.x / 2.4), 0.72) * step(0.25, fract(far.y / 3.5)) * step(fract(far.y / 3.5), 0.8);
+                vec3 refl = mix(vec3(0.3, 0.28, 0.25) * (1.0 - 0.55 * pane), vec3(0.62, 0.74, 0.9), smoothstep(46.0, 60.0, far.y)); if (far.y < 0.0) refl = vec3(0.13);
+                inter = mix(inter, refl, 0.05 + 0.6 * pow(1.0 - rd.z, 4.0)); }
             }
           } else if (fy > 3.4 && fy < uShop + 0.35) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05), 0.6);
         }
@@ -229,7 +218,7 @@ function facadeMat(tex, o) {
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += isWin * inter * lit * 0.55;');
   };
-  m.customProgramCacheKey = () => 'facade5';
+  m.customProgramCacheKey = () => 'facade6';
   return m;
 }
 export function nycMats() {
@@ -284,7 +273,6 @@ export function nycMats() {
   NYC.fac = [
     // NYC walls: pre-war brick walk-ups, limestone, sandstone, cast-stone offices and glass towers
     facadeMat('red_brick_03', {
-      kind: 0,
       base: 'dark_brick_wall',
       baseTint: 0xc8b8ac,
       texSize: 1.73,
@@ -299,7 +287,6 @@ export function nycMats() {
       trim: 0xc9c0ae,
     }),
     facadeMat('large_sandstone_blocks', {
-      kind: 1,
       base: 'large_sandstone_blocks',
       baseTint: 0xe4dccc,
       texSize: 2.56,
@@ -313,7 +300,6 @@ export function nycMats() {
       trim: 0xd8d0c0,
     }),
     facadeMat('precast_concrete_wall', {
-      kind: 2,
       base: 'precast_concrete_wall',
       baseTint: 0xb8b4ac,
       texSize: 3.4,
@@ -327,7 +313,6 @@ export function nycMats() {
       sash: 0,
     }),
     facadeMat('rectangular_facade_tiles', {
-      kind: 3,
       base: 'granite_tile',
       baseTint: 0xd8d4d0,
       texSize: 4.0,
@@ -338,7 +323,6 @@ export function nycMats() {
       tint: 0x8090a0,
     }),
     facadeMat('yellow_bricks', {
-      kind: 0,
       base: 'white_sandstone_bricks',
       baseTint: 0xd8ccb4,
       texSize: 1.58,
@@ -353,7 +337,6 @@ export function nycMats() {
       trim: 0xe0d8c8,
     }),
     facadeMat('dark_brick_wall', {
-      kind: 1,
       base: 'granite_tile',
       baseTint: 0xe8ddd0,
       texSize: 1.73,
@@ -368,10 +351,10 @@ export function nycMats() {
       trim: 0xbab2a2,
     }),
     facadeMat('white_sandstone_blocks_02', {
-      kind: 2,
       base: 'white_sandstone_blocks_02',
       baseTint: 0xe8e2d6,
-      texSize: 2.4,
+      texSize: 1.7,
+      baseTex: 1.1,
       floorH: 3.7,
       winW: 2.4,
       wx0: 0.25,
@@ -382,7 +365,6 @@ export function nycMats() {
       tint: 0xf4f0e8,
     }),
     facadeMat('concrete_tile_facade', {
-      kind: 3,
       base: 'concrete_tile_facade',
       baseTint: 0xa8a49c,
       texSize: 3.6,
@@ -396,7 +378,6 @@ export function nycMats() {
       sash: 0,
     }),
     facadeMat('painted_brick', {
-      kind: 0,
       base: 'painted_brick',
       baseTint: 0x8a7a68,
       texSize: 1.73,
@@ -412,7 +393,6 @@ export function nycMats() {
       tint: 0xd8d2c8,
     }),
     facadeMat('brown_brick_02', {
-      kind: 1,
       base: 'brown_brick_02',
       baseTint: 0xc0a890,
       texSize: 1.58,
@@ -452,24 +432,6 @@ export function nycMats() {
   NYC.awn = [0x8a1c1c, 0x1c3a6a, 0x1d4a2a, 0x222222, 0x6a4a1c].map(c => new THREE.Color(c).convertSRGBToLinear());
   NYC.red = new THREE.MeshStandardMaterial({ color: 0x8a1c1c, roughness: 0.7 });
   NYC.can = new THREE.MeshStandardMaterial({ color: 0x23402c, roughness: 0.7, metalness: 0.3 });
-  const SHOPS = [
-    'DELI',
-    'PHARMACY',
-    'BAGELS',
-    'PIZZA',
-    'COFFEE',
-    'JEWELERS',
-    'BOUTIQUE',
-    'BOOKS',
-    'SHOES',
-    'GIFTS',
-    'HOTEL',
-    'DINER',
-    'FLOWERS',
-    'BAKERY',
-    'ELECTRONICS',
-    'WATCHES',
-  ];
   const atlas = canvasTex(1024, (g, s) => {
     SHOPS.forEach((t, i) => {
       const y = s - (i + 1) * 64,

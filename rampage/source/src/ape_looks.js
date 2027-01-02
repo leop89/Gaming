@@ -40,6 +40,15 @@ const LOOKS = {
   b: { sat: 0.35, tint: 0x4a4644, head: [1.06, 1.06, 1.04] },
   A: { sat: 0.15, tint: 0x8d8a88 },
 };
+for (const k in LOOKS) {
+  const l = LOOKS[k];
+  if (!l.tail) continue;
+  const [b, u] = l.tail.at(-1);
+  l.tip = new THREE.Vector3(0, -0.85 * b + 0.53 * u, -0.53 * b - 0.85 * u).normalize(); // from root to tip, in the hip bone's axes
+  l.flat = new THREE.Quaternion()
+    .setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), l.tip, new THREE.Vector3(1, 0, 0).cross(l.tip)))
+    .invert();
+}
 const LIMBS = /^DEF-(upper_arm|thigh)\.?[LR]/;
 const NOISE = `
   float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -64,6 +73,7 @@ function dyeCoat(mat, look) {
 /** The gorilla model came almost plain grey: grow it a black coat of long hair, a silver saddle, and dark bare skin on the face and hands. */
 function gorillaCoat(mat) {
   mat.roughness = 0.78;
+  mat.envMapIntensity = 0.6;
   mat.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec3 vRestN;')
@@ -77,7 +87,7 @@ function gorillaCoat(mat) {
         float clump = fn(vRest * vec3(26.0, 9.0, 26.0)), hair = fn(vRest * vec3(120.0, 26.0, 120.0) + clump * 3.0);
         float saddle = smoothstep(-0.45, 0.1, along) * (1.0 - smoothstep(0.4, 0.95, along)) * smoothstep(-0.25, 0.6, vRestN.y) * smoothstep(-0.05, 0.25, vRest.y);
         float face = smoothstep(1.24, 1.34, along) * smoothstep(0.3, 0.4, vRest.y); float skin = max(face, smoothstep(-0.78, -0.88, vRest.y));
-        vec3 coat = mix(vec3(0.022, 0.021, 0.024), vec3(0.17, 0.175, 0.19), saddle * (0.55 + 0.6 * clump)) * (0.45 + 1.1 * hair);
+        vec3 coat = mix(vec3(0.022, 0.021, 0.024), vec3(0.13, 0.133, 0.145), saddle * (0.55 + 0.6 * clump)) * (0.2 + 1.5 * hair * hair + 0.25 * clump);
         diffuseColor.rgb = mix(coat, vec3(0.045, 0.04, 0.04) * (0.7 + 0.5 * clump), skin);`,
       )
       .replace(
@@ -85,7 +95,11 @@ function gorillaCoat(mat) {
         `#include <normal_fragment_maps>
         { vec3 q = vRest * vec3(95.0, 20.0, 95.0); vec3 b = vec3(fn(q), fn(q + 31.7), fn(q + 63.1)) - 0.5; normal = normalize(normal + b * mix(1.0, 0.25, skin)); }`,
       )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.62 + 0.3 * hair, 0.5, skin);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.62 + 0.3 * hair, 0.5, skin);')
+      .replace(
+        '#include <lights_physical_fragment>',
+        '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularColorBlended *= 0.3;',
+      ); // fur doesn't shine like skin;
   };
   mat.customProgramCacheKey = () => 'gorillaCoat';
 }
@@ -142,6 +156,22 @@ export function dressApe(e) {
     e.tail = tailFor(e.T.key, look);
     e.pelvis.add(e.tail);
   }
+}
+const _up = new THREE.Vector3(0, 1, 0),
+  _f = new THREE.Vector3(),
+  _s = new THREE.Vector3(),
+  _b = new THREE.Matrix4(),
+  _p = new THREE.Quaternion(),
+  _g = new THREE.Quaternion();
+/** A dead animal's tail goes limp and lies flat on the ground. */
+export function dropTail(e, k) {
+  if (!e.tail) return;
+  e.pelvis.getWorldQuaternion(_p);
+  _f.copy(LOOKS[e.T.key].tip).applyQuaternion(_p).setY(0).normalize();
+  _s.crossVectors(_f, _up);
+  // the tail curls in the plane across its own x axis: turn that axis upright
+  _g.setFromRotationMatrix(_b.makeBasis(_up, _f, _s.negate())).multiply(LOOKS[e.T.key].flat);
+  e.tail.quaternion.slerp(_p.invert().multiply(_g), Math.min(1, k));
 }
 /** Called after the animation has moved the bones, which would otherwise undo the reshaping. */
 export function keepShape(e, dt) {

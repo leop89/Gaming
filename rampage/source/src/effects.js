@@ -104,7 +104,7 @@ export function explode(at, radius, dmg, fromEnemy) {
   for (const e of enemies) {
     if (e.state === 'dead') continue;
     const d = Math.hypot(e.x - at.x, e.z - at.z) - e.T.radius * 0.6;
-    if (d < radius) damageEnemy(e, (fromEnemy ? dmg * 0.5 : dmg) * clamp(1 - d / radius, 0.25, 1), null, false, true);
+    if (d < radius) damageEnemy(e, (fromEnemy ? dmg * 0.5 : dmg) * clamp(1 - d / radius, 0.25, 1), null, false, true, at);
   }
   if (dist < radius + 0.4) hurtPlayer(Math.round((fromEnemy ? dmg : dmg * 0.45) * clamp(1 - dist / (radius + 0.4), 0.2, 1)), at.x, at.z);
   for (const a of live.allies) {

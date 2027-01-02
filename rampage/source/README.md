@@ -16,7 +16,9 @@ Open https://leop89.github.io/Gaming/rampage/
 | the people | `citizens.js` |
 | waves, score, radar | `waves.js` |
 | guns / walking / grenades / pickups | `guns.js`, `player.js`, `grenades.js`, `items.js` |
-| buildings, shops, street | `facades.js`, `street.js`, `cars.js` |
+| buildings and street | `facades.js`, `street.js`, `cars.js` |
+| what is inside each shop | `shops.js`, `shop_walls.js`, `shop_windows.js`, `shop_brushes.js`, `mannequins.js` |
+| how bodies fall, shadows underfoot | `ragdoll.js`, `ground_shadows.js` |
 | light, sky, final look | `render.js` |
 | menus, options | `menu.js`, `screens.js` |
 | phone controls | `touch.js` |

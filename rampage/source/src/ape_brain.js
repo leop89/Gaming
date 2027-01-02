@@ -1,5 +1,6 @@
 // What an ape decides to do, moment to moment.
-import { keepShape } from './ape_looks.js';
+import { settle } from './ragdoll.js';
+import { keepShape, dropTail } from './ape_looks.js';
 import * as THREE from 'three';
 import { sfx, apeSfx } from './sound.js';
 import { live } from './state.js';
@@ -468,7 +469,25 @@ const STATES = {
     }
   },
 };
+// a dead ape: its body settles, the hit flash fades and blood spreads
+function lieThere(e, dt) {
+  e.deadT += dt;
+  settle(e, dt);
+  if (!e.rag.still) dropTail(e, dt * 6);
+  if (e.flash > 0) {
+    e.flash -= dt;
+    for (const m of e.flashMats) m.emissive.setScalar(Math.max(0, e.flash) * 0.5);
+  }
+  if (e.deadT > 0.7 && !e.pooled) {
+    e.pooled = true;
+    bloodPool(e.x, e.z, e.sizeK);
+  }
+}
 export function updateChimp(e, dt) {
+  if (e.rag) {
+    lieThere(e, dt);
+    return;
+  }
   const T = e.T,
     s = e.sizeK;
   const tg = chimpTarget(e, dt),
@@ -548,24 +567,7 @@ export function updateChimp(e, dt) {
   const _px = e.x,
     _pz = e.z;
   e._spd = lerp(e._spd || 0, Math.hypot(e.x - (e._lx ?? e.x), e.z - (e._lz ?? e.z)) / dt, 0.3); // how fast it's really walking
-  if (e.state === 'dead') {
-    // tips over onto its side and goes still
-    if (e.deadT < 1.5) {
-      e.deadT += dt;
-      const k = Math.min(1, e.deadT / 0.5),
-        ease = 1 - Math.pow(1 - k, 3),
-        t2 = Math.max(0, e.deadT - 0.5);
-      e.obj.rotation.z = e.rollDir * (1.42 * ease + Math.sin(t2 * 16) * 0.07 * Math.exp(-t2 * 7));
-      e.obj.rotation.x = lerp(e.obj.rotation.x, 0, Math.min(1, dt * 8));
-      e.obj.position.set(e.x, e.y + 0.18 * s * ease, e.z);
-      e.mixer.timeScale = Math.max(0, 1 - Math.max(0, e.deadT - 0.25) * 4);
-      if (e.deadT > 0.45 && !e.pooled) {
-        e.pooled = true;
-        bloodPool(e.x, e.z, s);
-      }
-    }
-    return;
-  }
+  if (e.state === 'dead') return;
   if (e.pain > 0) {
     // flinch: head and chest jerk back
     e.pain -= dt;

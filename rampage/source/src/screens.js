@@ -1,4 +1,5 @@
 // Starting, pausing and ending a game; mouse, keys and touch.
+import { groundShadows } from './ground_shadows.js';
 import { startTouch, isTouch, goFullscreen } from './touch.js';
 import { startMenus, showPage, syncSettings } from './menu.js';
 import { audio, applyVolumes, startStreet, updateSound, sfx } from './sound.js';
@@ -335,6 +336,7 @@ export function simStep(dt) {
   updateEffects(dt);
   updateCasings(dt);
   updateItems(dt);
+  groundShadows();
   if (live.winTimer > 0) {
     live.winTimer -= dt;
     if (live.winTimer <= 0) endGame(true);

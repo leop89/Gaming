@@ -1,4 +1,5 @@
 // Building the avenue block by block: towers, signs, lamps, kerbs.
+import { shopAt } from './shops.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { live } from './state.js';
@@ -90,12 +91,6 @@ function propClone(C, name, x, z, ry, s = 1, solid = true, pad = 0, y = 0, paint
   }
   return g;
 }
-const SHOP_KINDS = [
-  [1, 7, 9, 14],
-  [6, 8],
-  [0, 2, 3, 4, 11, 13],
-  [5, 10, 12, 15],
-]; // rows of the sign sheet: shelves, clothes, food, lobby and jewels
 // one skyscraper (plus a set-back tower on the tall ones), facing the avenue
 function tower(C, side, za, zb, h, k, i) {
   const x0 = side * ST.walk,
@@ -144,10 +139,11 @@ function tower(C, side, za, zb, h, k, i) {
     const z = (n + 0.5) * 9.6,
       room = Math.min(Math.abs(z - za), Math.abs(z - zb));
     if ((z - za) * (z - zb) > 0 || room < 2.4) continue;
-    const r = Math.abs(n * 7 + k * 3 + (side > 0 ? 1 : 0)),
-      list = SHOP_KINDS[(((n + (fi % 4)) % 4) + 4) % 4],
+    const id = shopAt(n, side),
+      r = id * 3 + (n & 7),
       w = Math.min(room * 2 - 0.6, 6);
-    chunkAdd(C, NYC.signMat, BOX, x0 - side * 0.1, 4.0, z, 0, 0.1, 0.56, w, undefined, list[r % list.length]);
+    NYC.shops.push([n, side, id]);
+    chunkAdd(C, NYC.signMat, BOX, x0 - side * 0.1, 4.0, z, 0, 0.1, 0.56, w, undefined, id);
     if (r % 3 !== 1 && w > 4) chunkAdd(C, NYC.awnMat, BOX, x0 - side * 0.4, 3.4, z, 0, 0.8, 0.06, w, NYC.awn[r % NYC.awn.length]);
   }
 }
@@ -437,3 +433,28 @@ function waterTower(C, x, z, y) {
 }
 export const CAR_COLS = [0x1c2230, 0x7a1c1c, 0xc8ccd0, 0x2a2c2e, 0x1d3a5a, 0x5a5e62, 0xe8e6e0, 0x101010, 0x3a4048];
 export const CAR_PAINT = { Sedan: 'Chassis', CrownVic: 'Material.071', Camry: 'CAMRY', Prius: 'Color.002' };
+
+// ---------- the city behind you ----------
+// blocks far behind are taken away again, so a row of towers across the avenue closes the view there, out in the haze
+let rear = null;
+export function cityBehind(first) {
+  if (!rear) {
+    rear = new THREE.Group();
+    const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    [
+      [-62, -30, 58],
+      [-30, -9, 92],
+      [-9, 12, 70],
+      [12, 34, 112],
+      [34, 62, 50],
+    ].forEach(([xa, xb, h], k) => {
+      const m = new THREE.Mesh(geo, NYC.fac[(k * 3 + 1) % NYC.fac.length]);
+      m.scale.set(xb - xa, h, 24);
+      m.position.set((xa + xb) / 2, 0, 12);
+      rear.add(m);
+    });
+  }
+  if (rear.parent !== world) world.add(rear);
+  rear.visible = first > 0; // (the start of the avenue has its own row)
+  rear.position.z = -first * ST.chunk + 1;
+}

@@ -1,4 +1,5 @@
 // Where a bullet meets an ape.
+import { goLimp } from './ragdoll.js';
 import * as THREE from 'three';
 import { apeSfx } from './sound.js';
 import { live } from './state.js';
@@ -58,6 +59,7 @@ export function chimpDie(e) {
     e.atk = false;
   }
   if (e.seg) e.seg = null;
+  goLimp(e, Math.sin(e.yaw) * (e._spd || 0), Math.cos(e.yaw) * (e._spd || 0), e.blow);
   apeSfx.die(Math.hypot(player.x - e.x, player.z - e.z), e.sizeK, e);
   if (e.T.boss) {
     showMessage('SUBJECT ZERO IS DOWN!', 3);

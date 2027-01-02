@@ -8,12 +8,12 @@ async def main():
     async with async_playwright() as p:
         b = None
         for i in range(N):
-            if i % 6 == 0:
+            if i % 5 == 0:
                 if b: await b.close()
                 b = await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
                 pg = await b.new_page(viewport={'width': 320, 'height': 180})
                 errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
-                await pg.add_init_script("window.__noLoop=true; window.__noAutoQuality=true; "); await pg.goto("file:///home/claude/build3d/dist3/index.html")
+                await pg.add_init_script("window.__noLoop=true; window.__noAutoQuality=true; window.__noHD=true; "); await pg.goto("file:///home/claude/build3d/dist3/index.html")
                 await pg.wait_for_function("!document.getElementById('startBtn').disabled", timeout=240000)
                 await pg.evaluate(f"document.querySelectorAll('#setDiff button')[{i % 3}].click()")
                 await pg.click("#startBtn"); await pg.wait_for_timeout(200); await pg.keyboard.press("m")

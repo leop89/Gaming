@@ -32,7 +32,7 @@ export function play(e, role, fade = 0.18) {
   if (e.cur) e.cur.crossFadeTo(a, fade, false);
   e.cur = a;
 }
-export function damageEnemy(e, dmg, point, head, explosive) {
+export function damageEnemy(e, dmg, point, head, explosive, from) {
   if (e.state === 'dead') return;
   if (e.T.armor && !explosive) dmg *= e.T.armor;
   if (head && !e.T.boss) {
@@ -43,6 +43,12 @@ export function damageEnemy(e, dmg, point, head, explosive) {
     live.headshots++;
   }
   e.lastHitHead = !!head;
+  // remember the last blow: if it kills, the body is thrown by it
+  const src = from || new THREE.Vector3(player.x, player.y + player.eye, player.z),
+    at = point ? point.clone() : new THREE.Vector3(e.x, e.y + e.T.height * 0.5, e.z),
+    dir = at.clone().sub(src).normalize();
+  if (explosive) dir.y = Math.max(dir.y, 0) + 0.55;
+  e.blow = { at, dir, power: explosive ? 5.5 : clamp(dmg * 0.11, 1.8, 5), wide: !!explosive };
   e.hp -= dmg;
   e.flash = 0.1;
   if (!e.T.boss) {

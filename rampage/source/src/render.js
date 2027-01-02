@@ -31,14 +31,14 @@ scene.add(camera);
 // the sun, and the light that bounces off sky and street
 export const hemi = new THREE.HemisphereLight(0xd6e8cf, 0x3a4626, 0.42);
 scene.add(hemi);
-export const sun = new THREE.DirectionalLight(0xffeed2, 3.5);
+export const sun = new THREE.DirectionalLight(0xffe8c4, 4.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
 const SC = sun.shadow.camera;
-SC.left = -30;
-SC.right = 30;
-SC.top = 30;
-SC.bottom = -30;
+SC.left = -42;
+SC.right = 42;
+SC.top = 42;
+SC.bottom = -42;
 SC.near = 1;
 SC.far = 150;
 sun.shadow.bias = -0.00025;
@@ -46,7 +46,7 @@ sun.shadow.normalBias = 0.025;
 sun.shadow.radius = 2.5;
 scene.add(sun);
 scene.add(sun.target);
-const SUN_DIR = new THREE.Vector3(-0.15, 0.86, 0.45).normalize();
+export const SUN_DIR = new THREE.Vector3(-0.14, 0.9, 0.14).normalize();
 // physically based sky: also used to light every surface with real sky colour (image-based lighting)
 function makeSky(gain) {
   const sk = new Sky();
@@ -122,7 +122,7 @@ export function loadHDRI() {
   }
   const env = new THREE.PMREMGenerator(renderer).fromEquirectangular(tex).texture;
   scene.environment = env;
-  scene.environmentIntensity = 1.3;
+  scene.environmentIntensity = 1.55;
   vmScene.environment = env;
   vmScene.environmentIntensity = 0.75;
 }

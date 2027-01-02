@@ -9,13 +9,26 @@ import { spawnCitizen, go } from './citizens.js';
 import { packOn, STATS, updateHelpMarkers, CALLOUTS } from './ape_attacks.js';
 import { turnToward } from './grenades.js';
 import { ST, goalScore, inCrossing } from './facades.js';
-import { buildChunk, chunkLod, removeChunk } from './street.js';
+import { buildChunk, chunkLod, removeChunk, cityBehind } from './street.js';
 
 // keep the avenue built ahead of you and cleared behind
+// only so many bodies can lie in the street: past that the oldest go, while you aren't looking
+const BODIES = 14;
+function tidyBodies() {
+  const dead = enemies.filter(e => e.state === 'dead');
+  if (dead.length <= BODIES) return;
+  const unseen = e => (e.x - player.x) * -Math.sin(player.yaw) + (e.z - player.z) * -Math.cos(player.yaw) < -1,
+    old = dead.slice(0, dead.length - BODIES).find(unseen) || (dead.length > BODIES * 2 && dead[0]);
+  if (!old) return;
+  forget(old.obj);
+  enemies.splice(enemies.indexOf(old), 1);
+  live.waveSet.delete(old);
+}
 export function updateStreet() {
   const pc = Math.floor(-player.z / ST.chunk);
   for (let i = Math.max(0, pc - ST.behind); i <= pc + ST.ahead; i++) if (!live.chunks.has(i)) buildChunk(i);
   for (const C of [...live.chunks.values()]) if (C.i < pc - ST.behind || C.i > pc + ST.ahead + 1) removeChunk(C);
+  cityBehind(pc - ST.behind);
   for (const C of live.chunks.values()) chunkLod(C);
   if (STREET_GROUND) STREET_GROUND.position.set(player.x, -0.04, player.z);
   for (let k = items.length - 1; k >= 0; k--)
@@ -23,6 +36,7 @@ export function updateStreet() {
       world.remove(items[k].obj);
       items.splice(k, 1);
     }
+  tidyBodies();
   // things far behind you are gone
   for (let k = enemies.length - 1; k >= 0; k--) {
     const e = enemies[k];

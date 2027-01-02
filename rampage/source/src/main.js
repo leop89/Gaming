@@ -2,11 +2,14 @@
 import { audioState, sfx, apeSfx, people } from './sound.js';
 import { live } from './state.js';
 import { $ } from './core.js';
-import { renderer, scene, camera, sky, placeSun, sunFlare, composer, gtao, bloom, grade, smaa, resize } from './render.js';
+import { renderer, scene, camera, sky, placeSun, sunFlare, sun, SUN_DIR, composer, gtao, bloom, grade, smaa, resize } from './render.js';
 import { TPL, MODELS, PBR_BASE, streamExtras, streamHD, loadAll } from './assets.js';
 import { SETTINGS } from './settings.js';
 import { updateCulling, enemies, items, player, keys, buildLevel } from './world.js';
-import { spawnEnemy } from './ape_body.js';
+import * as THREE from 'three';
+import { spawnEnemy, damageEnemy } from './ape_body.js';
+import { updateChimp } from './ape_brain.js';
+import { explode } from './effects.js';
 import { STATS } from './ape_attacks.js';
 import { throwGrenade } from './grenades.js';
 import { spawnItem } from './items.js';
@@ -14,6 +17,7 @@ import { vm, buildViewmodels, switchWeapon, startReload, fire } from './guns.js'
 import { updateHUD } from './hud.js';
 import { showHS, newGame, endGame, setQuality, simStep, frameMs, loop, connectControls } from './screens.js';
 import { NYC } from './facades.js';
+import { shopPictures } from './shops.js';
 
 // ---------- BOOT ----------
 connectControls();
@@ -39,6 +43,8 @@ connectControls();
 })();
 // Hook used for automated testing only.
 window.__r = {
+  shopSheet: shopPictures,
+  shops: NYC.shops,
   TPL,
   NYC,
   streamHD,
@@ -52,6 +58,8 @@ window.__r = {
   renderer,
   sky,
   sunFlare,
+  sun,
+  SUN_DIR,
 };
 // what the automatic checks (tools/) use to play and look at the game
 window.__g = {
@@ -132,6 +140,9 @@ window.__g = {
     addScore(n) {
       live.score += n;
     },
+    brain: (e, dt) => updateChimp(e, dt),
+    hit: (e, dmg, head) => damageEnemy(e, dmg, (head ? e.head : e.spine).getWorldPosition(new THREE.Vector3()), head, false),
+    blast: (x, y, z) => explode(new THREE.Vector3(x, y, z), 6, 900, false),
     spawn(t, x, z) {
       return spawnEnemy(t, x, z, 0);
     },

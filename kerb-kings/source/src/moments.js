@@ -12,13 +12,13 @@ export function hear(g, e, v) {
     case 'trick': if (mine) s.play('trick'); break;
     case 'land': if (mine) { const q = Math.min(1.2, e.hard / 12); s.play('land', q); d.bump(0.75 * q); } else if (k > 0.25) s.play('land', k * 0.4); break;
     case 'wall': if (mine) { const q = Math.min(1, e.into / 14); s.play('wall', 0.35 + q * 0.65); d.bump(0.25 + q * 0.5); } break; case 'bump': if (k > 0.3) { const own = mine || e.other === me; s.play('bump', (own ? 1 : 0.4) * k); if (own) d.bump(Math.min(0.5, 0.15 + e.rel * 0.03)); } break;
-    case 'hit': if (mine) { s.play('hit'); d.bump(1); d.punch = 2; g.freeze = 0.07; } else { if (k > 0.25) s.play('hit', k); if (e.by === me) { g.hud.say('Got ' + e.car.who.name + '!'); d.bump(0.2); } } break;
-    case 'box': if (mine) s.play('box'); break; case 'item': if (mine) s.play('item'); break; case 'bolt': if (mine) s.play('bolt'); break; case 'airbag': if (k > 0.3) s.play('airbag'); break; case 'pop': if (k > 0.25) s.play('pop'); break; case 'bounce': if (k > 0.35) s.play('bump', 0.5 * k); break;
+    case 'hit': if (mine) { s.play('hit'); d.bump(1); d.punch = 2; g.freeze = 0.07; } else { if (k > 0.25) s.play('hit', k); if (e.by === me) { g.views[g.race.cars.indexOf(me)].actor.act('cheer', 0.8); g.hud.say('Got ' + e.car.who.name + '!'); d.bump(0.2); } } break;
+    case 'box': if (mine) s.play('box'); break; case 'item': if (mine) s.play('item'); break; case 'bolt': if (mine) { s.play('bolt'); g.hud.bounce('nuts'); } break; case 'airbag': if (k > 0.3) s.play('airbag'); break; case 'pop': if (k > 0.25) s.play('pop'); break; case 'bounce': if (k > 0.35) s.play('bump', 0.5 * k); break;
     case 'use': if (mine || k > 0.4) { const n = { tyre: 'tyre', hornet: 'hornet', oil: 'oil', airbag: 'airbagUp', horn: 'horn', comet: 'comet' }[e.item]; if (n) s.play(n); if (e.item === 'horn') d.bump(mine ? 0.7 : 0.4); } break;
     case 'splash': if (mine) { s.play('splash'); g.hud.say('Splash!'); g.slowFor = 0; } else if (k > 0.25) s.play('splash'); break;
     case 'rank': if (mine && !g.race.over) s.play(e.to < e.from ? 'up' : 'down'); break;
     case 'lap': if (mine) { if (e.lap === g.race.laps) { s.play('last'); g.hud.say('Final lap!'); g.music.finalLap(); } else { s.play('lap'); g.hud.say(`Lap ${e.lap}`); g.music.heat = 1; } } break;
-    case 'finish': if (mine) { const win = e.place === 1 || g.trial; s.play(win || e.place <= 3 ? 'win' : 'lose'); g.music.stop(); g.hud.say(g.trial ? 'Finish!' : win ? 'You win!' : 'Finish!'); g.dir.cut('podium'); g.slowFor = 0.5; const p = g.race.track.point(g.race.track.start + 16); g.fx.confetti(p.x, p.y + 6, p.z, win ? 220 : 120); g.input.clear(); g.hud.finish(); } break;
+    case 'finish': if (mine) { const win = e.place === 1 || g.trial; s.play(win || e.place <= 3 ? 'win' : 'lose'); g.music.stop(); g.hud.say(g.trial ? 'Finish!' : win ? 'You win!' : 'Finish!'); g.dir.cut('podium'); v.actor.act('cheer', 9); g.slowFor = 0.5; const p = g.race.track.point(g.race.track.start + 16); g.fx.confetti(p.x, p.y + 6, p.z, win ? 220 : 120); g.input.clear(); g.hud.finish(); } break;
   }
 }
 // The first minute teaches one thing at a time, when it matters.

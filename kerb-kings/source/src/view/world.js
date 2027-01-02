@@ -26,6 +26,6 @@ export async function buildWorld(renderer, track, q, tell) {
   const sun = new Sun(scene, q); sun.bake(renderer, q.far, new THREE.Box3(new THREE.Vector3(-420, -4, -330), new THREE.Vector3(290, 60, 110))); const c = track.point(track.start, 0);
   const env = makeEnv(renderer, scene, sky, new THREE.Vector3(c.x, c.y + 2.2, c.z)); scene.environment = env; scene.environmentIntensity = 1.3; step('Lighting up');
   const small = things.children.filter((o) => o.userData.small), v = new THREE.Vector3(), homes = things.children.filter((o) => o.userData.twin), balloons = things.children.filter((o) => o.userData.still === false);
-  return { scene, sun, sky, cars, folk, world, mats, land, things,
+  return { yachts: scatter.yachts, scene, sun, sky, cars, folk, world, mats, land, things,
     update(t, cam) { shared.uTime.value = t; shared.uCamW.value.copy(cam.matrixWorld); balloons.forEach((b, i) => { b.position.y = Math.sin(t * 0.25 + i) * 1.6; }); for (const o of homes) { const near = v.copy(o.boundingSphere.center).distanceTo(cam.position) < q.detail + o.boundingSphere.radius; o.visible = near; o.userData.twin.visible = !near; } for (const o of small) o.visible = v.copy(o.boundingSphere.center).distanceTo(cam.position) < q.small + o.boundingSphere.radius * 0.5; } };
 }

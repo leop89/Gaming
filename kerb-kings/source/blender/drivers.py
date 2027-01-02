@@ -6,6 +6,7 @@ def mixc(C, c, w): return C * (1 - w[:, None]) + np.asarray(c, 'f') * w[:, None]
 def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 DARK = hexc('#17120f'); LO, HI = (-.48, -.40, -.34), (.48, .52, .62)
 
+LIDS = Part()
 def eye(p, x, y, z, r, iris, tilt=0, lid=None, out=.10, half=False):
     """Glossy eyeball with iris, pupil, catchlight and a lid in the fur colour."""
     for s in (1, -1):
@@ -13,6 +14,8 @@ def eye(p, x, y, z, r, iris, tilt=0, lid=None, out=.10, half=False):
         look = np.array([s * out * .55, 1, .06]); look /= np.linalg.norm(look); a = (N @ look); C = np.tile(np.array([.95, .94, .9], 'f'), (len(P), 1)); C = mixc(C, hexc(iris), step(.70, .74, a)); C = mixc(C, hexc(iris) * .45, step(.70, .73, a) * (1 - step(.76, .82, a))); C = mixc(C, DARK * .3, step(.83, .86, a))
         hl = np.array([s * out * .55 - .26, .9, .36]); hl /= np.linalg.norm(hl); C = mixc(C, (1, 1, 1), step(.972, .982, N @ hl)); G = np.zeros((len(P), 4), 'f'); G[:, 0] = .06; G[:, 3] = step(.972, .982, N @ hl) * .25
         p.raw(P + np.array([s * x, y, z], 'f'), N, srgb(C), G, T)
+        if lid is not None: # a closed lid, kept apart so the game can blink it
+            k = N[:, 1] > -.25; tt = T[k[T].all(1)]; LIDS.raw(P * 1.13 + np.array([s * x, y, z], 'f'), N, mixc(np.tile(srgb(lid), (len(P), 1)), (.02, .012, .01), 1 - step(.03, .09, abs(N[:, 2] + .25 - .2 * N[:, 0] ** 2))), np.tile(np.array([.7, 0, 0, 0], 'f'), (len(P), 1)), tt)
         if lid is not None:
             R = Matrix.Rotation(math.radians(-16), 4, 'X') @ Matrix.Rotation(math.radians(-s * tilt * 1.5), 4, 'Y'); M = np.array(R)[:3, :3]; keep = N @ M[2] > (.44 if not half else .16); t = T[keep[T].all(1)]; p.raw(P * 1.10 + np.array([s * x, y, z], 'f'), N, np.tile(srgb(lid), (len(P), 1)), np.tile(np.array([.7, 0, 0, 0], 'f'), (len(P), 1)), t)
 
@@ -113,6 +116,16 @@ def ruby():
     p = blob(S, LO, HI, .010, 9000, paint); blob([ball((0, .315, -.045), (.042, .03, .028), DARK, k=.01)], (-.1, .2, -.1), (.1, .4, .05), .005, 500, None, .18, part=p); eye(p, .118, .20, .040, .062, '#45200d', -6, f * .8); return p, S, (0, 0, 55)
 
 SKIN = {'zizi': '#e9a45c', 'otto': '#7a4a2a', 'pesto': '#49b32c', 'duke': '#c98d4f', 'nami': '#5b86a8', 'mochi': '#f28a1e', 'flip': '#1c2231', 'ruby': '#3b1710'}
+def pose(kind):
+    """The same suit with the arms somewhere else: 'cheer' has both fists up, 'throw' flings one arm out, 'hold' braces."""
+    a = np.array([1, 1, 1], 'f'); S = [ball((0, -.02, .16), (.225, .165, .24), a, k=.06), ball((0, -.01, .33), (.20, .13, .10), a, k=.08)]; glove = hexc('#2a2a30'); p = Part()
+    spots = {'cheer': [((.40, .02, .46), (.36, .08, .74)), ((-.40, .02, .46), (-.36, .08, .74))], 'throw': [((.38, .10, .40), (.60, .22, .60)), ((-.335, .12, .145), (-.165, .36, .155))]}[kind]
+    for s, (e, h) in zip((1, -1), spots): S += [bone((s * .20, -.01, .31), e, .085, .070, a, .05), bone(e, h, .070, .056, a, .04)]
+    blob(S, (-.72, -.3, -.12), (.72, .5, .9), .014, 4200, None, .7, 2, part=p)
+    for s, (e, h) in zip((1, -1), spots):
+        h = np.array(h); e = np.array(e); d = (h - e) / np.linalg.norm(h - e); c = h + d * .05; blob([ball(c, (.066, .062, .068), glove, k=.03), bone(h - d * .02, c, .064, .060, glove, .02), bone(c + [s * -.05, .02, 0], c + [s * -.06, .03, .06], .022, .018, glove, .012)], c - .16, c + .16, .009, 800, None, .6, part=p)
+        p.add(tube([(s * .10, .10, -.02), (s * .105, .158, .14), (s * .095, .125, .30), (s * .09, .03, .40), (s * .09, -.08, .38)], .016, 6), 'accent')
+    p.add(tube([(math.cos(t) * .135, math.sin(t) * .115, .40 - math.sin(t) * .015) for t in np.linspace(0, 2 * math.pi, 25)], .034, 8, False), 'accent'); blob([bone((0, 0, .36), (0, 0, .47), .10, .11, glove, .03)], (-.2, -.2, .3), (.2, .2, .56), .016, 400, None, .7, part=p); return p
 def torso(skin):
     """Race suit, belts, and arms out to the steering wheel. The origin is the neck base minus 0.42."""
     a = np.array([1, 1, 1], 'f'); S = [ball((0, -.02, .16), (.225, .165, .24), a, k=.06), ball((0, -.01, .33), (.20, .13, .10), a, k=.08)]
@@ -127,10 +140,11 @@ def torso(skin):
 if __name__ == '__main__':
     pk = Pack()
     for name in ('zizi', 'otto', 'pesto', 'duke', 'nami', 'mochi', 'flip', 'ruby'):
-        clean(); p, S, (gy, gz, up) = globals()[name]()
+        clean(); LIDS.__init__(); p, S, (gy, gz, up) = globals()[name](); L = LIDS.weld(); pk.put('lids_' + name, *L)
         if name == 'pesto': pass
         # seat the goggles on the real surface of the forehead
         d = np.array([0, math.cos(math.radians(up)), math.sin(math.radians(up))]); t = np.linspace(.05, .6, 300); q = field((d * t[:, None]).astype('f'), S)[0]; k = t[np.where(q < 0)[0][-1]] + .022; x = .112 if name != 'pesto' else .085; r = .078 if name != 'pesto' else .06
         edge = field(np.array([[x, d[1] * k, d[2] * k]], 'f'), S)[0][0]; goggles(p, d[1] * k, d[2] * k, x, r, up=up); strap(p, S, d[2] * k - .05, .10)
         P, N, C, M, T = p.weld(); ao = shade(P, N, T, rays=26, dist=.35, floor=.3); pk.put('head_' + name, P, N, C, M, T, ao); pk.put('head_' + name + '_far', *thin(P, N, C, M, T, ao, .030)); p = torso(SKIN[name]); P, N, C, M, T = p.weld(); ao = shade(P, N, T, rays=20, dist=.4, floor=.25); pk.put('body_' + name, P, N, C, M, T, ao); pk.put('body_' + name + '_far', *thin(P, N, C, M, T, ao, .045))
+    for k in ('cheer', 'throw'): clean(); p = pose(k); P, N, C, M, T = p.weld(); pk.put('pose_' + k, P, N, C, M, T, shade(P, N, T, rays=18, dist=.4, floor=.3))
     pk.save('../assets/drivers.bin.gz')

@@ -25,18 +25,18 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} floa
 float cloudy(vec2 p){return vn(p)*.55+vn(p*2.3+7.)*.3+vn(p*5.1+3.)*.15;}
 float standing(){ vec2 q=(vW.xz-uShadeBox.xy)/uShadeBox.zw; return (q.x<0.||q.y<0.||q.x>1.||q.y>1.)?1.:mix(1.,texture2D(uShade,q).r,smoothstep(.4,.9,vWN.y)); }
 `;
-export const uniforms = () => ({ ...tex, uShade: shared.uShade, uShadeBox: shared.uShadeBox });
+export const uniforms = () => ({ ...tex, uCheer: shared.uCheer, uShade: shared.uShade, uShadeBox: shared.uShadeBox });
 export const worldVertex = (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w=vec4(transformed,1.); vec3 wn=objectNormal;\n#ifdef USE_INSTANCING\nw=instanceMatrix*w; wn=mat3(instanceMatrix)*wn;\n#endif\nvW=(modelMatrix*w).xyz; vWN=normalize(mat3(modelMatrix)*wn); }');
 
 export function worldMaterial({ bob = false, tint = bob, double = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: double ? THREE.DoubleSide : THREE.FrontSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms()); patchSun(s);
-    s.vertexShader = worldVertex(s.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 aCol; attribute vec4 aMat; varying vec4 vC; varying vec4 vM; varying vec3 vP; varying vec3 vON; uniform float uTime;')
+    s.vertexShader = worldVertex(s.vertexShader).replace('#include <common>', '#include <common>\nattribute vec4 aCol; attribute vec4 aMat; varying vec4 vC; varying vec4 vM; varying vec3 vP; varying vec3 vON; uniform float uTime; uniform vec4 uCheer;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvC=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vM=aMat; vP=position; vON=normal;
  #ifdef USE_INSTANCING
  vP+=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2])*vec3(.37,0.,.61);
- ${bob ? 'float ph=instanceMatrix[3][0]*3.1+instanceMatrix[3][2]*1.7; float j=max(0.,sin(uTime*7.+ph))*(.5+.5*sin(ph*5.)); transformed.y+=j*.28; transformed.x+=sin(uTime*3.5+ph)*.05*position.y;' : ''}
+ ${bob ? 'float ph=instanceMatrix[3][0]*3.1+instanceMatrix[3][2]*1.7; vec2 cd=vec2(instanceMatrix[3][0],instanceMatrix[3][2])-uCheer.xy; float near=uCheer.z*exp(-dot(cd,cd)/520.), mex=pow(max(0.,sin(instanceMatrix[3][0]*.085-uTime*2.1)),10.); float j=max(0.,sin(uTime*(7.+near*5.)+ph))*(.35+.35*sin(ph*5.)+near*1.5)+mex*1.3; transformed.y+=j*.28; transformed.x+=sin(uTime*3.5+ph)*.05*position.y;' : ''}
  #endif
  #ifdef USE_INSTANCING_COLOR
  if(aMat.z*12.75>2.5&&aMat.z*12.75<3.5&&aCol.r>.99) vC.rgb=instanceColor;

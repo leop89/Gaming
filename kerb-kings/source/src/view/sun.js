@@ -1,7 +1,7 @@
 // One sun. Scenery shadows are drawn once into a big map; cars get a small live map.
 import * as THREE from 'three';
 export const SUN = new THREE.Vector3(-0.46, 0.60, 0.62).normalize();
-export const shared = { uFar: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uTime: { value: 0 }, uShade: { value: null }, uShadeBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uHaze: { value: new THREE.Color(0.50, 0.66, 0.84) }, uCamW: { value: new THREE.Matrix4() } };
+export const shared = { uFar: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uTime: { value: 0 }, uCheer: { value: new THREE.Vector4(0, 0, 0, 0) }, uShade: { value: null }, uShadeBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uHaze: { value: new THREE.Color(0.50, 0.66, 0.84) }, uCamW: { value: new THREE.Matrix4() } };
 const FAR_GLSL = `
 uniform highp sampler2DShadow uFar; uniform mat4 uFarM; uniform float uFarOn; uniform mat4 uCamW; uniform vec3 uHaze;
 float farSun(vec3 vp, vec3 vn){ if(uFarOn<.5) return 1.; vec3 w=(uCamW*vec4(vp,1.)).xyz+(uCamW*vec4(vn,0.)).xyz*.22; vec4 q=uFarM*vec4(w,1.); vec3 p=q.xyz*.5+.5; if(p.x<=0.||p.x>=1.||p.y<=0.||p.y>=1.) return 1.; p.z-=.0009; float t=0.; const float e=.00034;

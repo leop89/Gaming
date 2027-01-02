@@ -225,6 +225,42 @@ def hornet():
     y, k_ = np.array([1, .72, .05], 'f'), np.array([.05, .05, .06], 'f'); q = Q(); blob([ball((0, 0, 0), (.30, .46, .28), y, k=.03), ball((0, .42, .05), (.20, .17, .18), k_, k=.02)], (-.5, -.7, -.5), (.5, .8, .5), .025, 1600, lambda P, N, C: np.where(((np.floor(P[:, 1] * 7.5) % 2 == 0) | (P[:, 1] > .32))[:, None], k_, y), .25, part=q); q.add(lathe([(-.44, .08), (-.80, 0)], 12, 'y'), 'steel')
     for s in (1, -1): q.add(lathe([(0, .09), (.05, .07), (.06, 0)], 16, 'y'), 'led'); q.P[-1] = q.P[-1] + np.array([s * .10, .55, .09], 'f'); q.add(tube([(0, 0, .22), (s * .48, .05, .42)], .03, 8), 'dark_metal'); q.add(lathe([(0, .34), (.012, .34), (.012, .30), (0, .30)], 28, 'z'), 'dark_metal'); q.P[-1] = q.P[-1] + np.array([s * .48, .05, .43], 'f')
     return q
+def dolphin():
+    g, w = np.array([.42, .56, .68], 'f'), np.array([.93, .95, .96], 'f'); S = [ball((0, .1, 0), (.30, .95, .32), g, k=.1), bone((0, .8, .0), (0, 1.25, -.06), .20, .055, g, .1), bone((0, -.6, .02), (0, -1.45, .10), .19, .05, g, .1), bone((0, .05, .25), (0, -.28, .62), .15, .02, g, .05, (.25, 1, 1))] + [bone((s * .22, .35, -.12), (s * .62, .02, -.34), .11, .025, g, .05, (1, 1, .3)) for s in (1, -1)] + [bone((s * .03, -1.42, .10), (s * .46, -1.68, .10), .10, .02, g, .05, (1, 1, .25)) for s in (1, -1)]
+    q = Q(); blob(S, (-.8, -1.9, -.6), (.8, 1.5, .8), .035, 1600, lambda P, N, C: np.where((P[:, 2] < -.06 - .1 * (P[:, 1] < -.5))[:, None] & (abs(P[:, 0]) < .32)[:, None], w, C), .12, part=q)
+    for s in (1, -1): q.add(lathe([(0, .035), (.02, .025), (.026, 0)], 10, 'x'), 'black'); q.P[-1] = q.P[-1] * np.array([s, 1, 1], 'f') + np.array([s * .20, .88, .07], 'f')
+    return q
+def gull():
+    """Wings lie flat along x; the game flaps them."""
+    w, g = M('#f7f7f4', .7), M('#aab2ba', .7); q = Q(); blob([ball((0, 0, 0), (.09, .28, .09), np.array([.96, .96, .95]), k=.05), ball((0, .27, .05), (.065, .08, .065), np.array([.96, .96, .95]), k=.04), bone((0, .33, .04), (0, .42, .02), .025, .01, np.array([1, .65, .1]), .01)], (-.2, -.4, -.2), (.2, .5, .2), .024, 260, None, .7, part=q)
+    for s in (1, -1):
+        for (x0, a0, b0), (x1, a1, b1), m in (((.05, .12, -.12), (.42, .17, -.06), w), ((.42, .17, -.06), (.78, .02, -.08), g), ((.78, .02, -.08), (.98, -.12, -.16), M('#2b2d31', .7))): P = [(s * x0, a0, .03), (s * x1, a1, .03), (s * x1, b1, .03), (s * x0, b0, .03)]; q.quad(*P, m); q.quad(*P[::-1], m)
+    P = [(-.05, -.24, .01), (.05, -.24, .01), (.09, -.42, .01), (-.09, -.42, .01)]; q.quad(*P, w); q.quad(*P[::-1], w); return q
+def chopper():
+    q = Q(); r, k_ = M('#e3122c', .25, .1), M('#1c1e24', .4, .4); q.add(subdiv(box((1.7, 3.0, 1.7), (0, .2, 0), .5, 3), 1), r); q.add(subdiv(box((1.5, 1.2, 1.15), (0, 1.35, .10), .45, 3), 1), PANE); q.add(tube([(0, -1.1, .35), (0, -4.6, .75)], [.34, .12], 12), r); q.add(prism(rounded([(-4.3, .6), (-4.9, 1.75), (-5.15, 1.75), (-4.85, .5)], .05), 'x', -.04, .04), M('#ffd21f', .4)); q.add(box((1.3, .35, .06), (0, -4.2, .72), .02), r); q.add(tube([(0, 0, .8), (0, 0, 1.35)], .09, 8), k_); q.add(box((1.74, 1.5, .28), (0, -.1, -.1), .05), M('#ffffff', .3))
+    for s in (1, -1): q.add(tube([(s * .85, 1.7, -1.1), (s * .9, 1.45, -1.3), (s * .9, -1.3, -1.3)], .05, 8), k_); [q.add(tube([(s * .55, y, -.7), (s * .9, y, -1.3)], .04, 6), k_) for y in (.8, -.7)]
+    q.add(lathe([(0, .16), (.3, .2), (.34, .17), (.34, 0)], 14, 'y'), k_); q.P[-1] = q.P[-1] + np.array([0, 1.75, -.85], 'f'); return q
+def rotor():
+    q = Q(); k_ = M('#1c1e24', .5)
+    for a in range(4): q.add(box((.22, 4.2, .03), (0, 2.1, 0), .01, 1), k_); R = Matrix.Rotation(a * math.pi / 2, 3, 'Z'); q.P[-1] = q.P[-1] @ np.array(R).T.astype('f'); q.N[-1] = q.N[-1] @ np.array(R).T.astype('f')
+    return q
+def airship():
+    q = Q(); z = np.linspace(-1, 1, 28); prof = [(t * 15, 4.3 * max(0, 1 - abs(t) ** 2.3) ** .55) for t in z]; n = 24
+    for g in range(6): # lengthwise stripes
+        V, F = [], []
+        for i, (y, r) in enumerate(prof): V += [(math.cos((g + k / 4) / 6 * 6.28318) * r, y, math.sin((g + k / 4) / 6 * 6.28318) * r) for k in range(5)]
+        F = [(i * 5 + k, i * 5 + 5 + k, i * 5 + 6 + k, i * 5 + k + 1) for i in range(27) for k in range(4)]; q.add(obj_from(V, F), M('#ffd21f' if g % 2 else '#fff6e0', .5))
+    for a in range(4): o = prism(rounded([(-9.5, 2.2), (-14.5, 5.4), (-16, 5.4), (-14.6, .6)], .2), 'x', -.12, .12); o.data.transform(Matrix.Rotation(a * math.pi / 2 + math.pi / 4, 4, 'Y')); q.add(o, M('#e3122c', .5))
+    q.add(subdiv(box((1.7, 5, 1.5), (0, 1, -5.0), .4, 3), 1), M('#12182a', .3)); q.add(box((1.74, 4, .5), (0, 1, -4.9), .1), PANE); return q
+def speedboat():
+    q = Q(); v, f = [], []; rows = [(-2.6, .95, .55, -.35), (-1, 1.05, .6, -.4), (.8, .95, .68, -.35), (2.1, .55, .82, -.05), (2.9, .05, .95, .5)]
+    for y, w, zt, zb in rows: v += [(-w, y, zt), (-w * .8, y, .1), (0, y, zb), (w * .8, y, .1), (w, y, zt)]
+    for i in range(4): f += [(i * 5 + k, i * 5 + k + 1, i * 5 + 6 + k, i * 5 + 5 + k) for k in range(4)] + [(i * 5 + 4, i * 5, i * 5 + 5, i * 5 + 9)]
+    f.append((4, 3, 2, 1, 0)); o = obj_from(v, f); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); q.add(o, M('#1565ff', .15), 40); q.add(box((1.5, 2.0, .12), (0, -1.2, .62), .04), M('#f4f4f0', .4)); q.add(box((1.3, .08, .45), (0, .35, .95), .03), PANE); q.add(box((.5, .5, .9), (0, -2.7, .55), .1, 3), M('#1c1e24', .4)); return q
+def cone():
+    q = Q(); o = M('#ff6a12', .6); q.add(box((.46, .46, .05), (0, 0, .025), .015), M('#ff5a08', .6)); z = [(.05, .17), (.22, .13), (.38, .092), (.50, .064), (.66, .028), (.67, 0)]
+    for (a, b), m in zip(zip(z[:-1], z[1:]), (o, M('#ffffff', .5), o, M('#ffffff', .5), o)): q.add(lathe([a, b], 18, 'z'), m)
+    return q
 def nut(): # the coin of this game: a golden wheel nut
     q = Q(); a = np.linspace(0, 2 * math.pi, 7)[:-1] + math.pi / 6; o = prism([(math.cos(t) * .42, math.sin(t) * .42) for t in a], 'y', -.13, .13); boolean(o, cyl(.20, 1, 'y', (0, 0, 0), 28)); m = o.modifiers.new('b', 'BEVEL'); m.width = .035; m.segments = 3; apply(o); q.add(o, (1, .70, .16, .22, 1, 0, .08)); return q
 
@@ -237,6 +273,7 @@ if __name__ == '__main__':
     for LITE in (False, True):
         for i, h in enumerate(HOMES): put(f'house_{i}' + ('_far' if LITE else ''), house(**h), 16, 1.6, floor=.5)
     LITE = False; put('church', church())
+    put('dolphin', dolphin(), 0); put('gull', gull(), 0); put('chopper', chopper(), 10, 2, None); put('rotor', rotor(), 0); put('airship', airship(), 8, 6, None, .5); put('speedboat', speedboat(), 10, 1.5, None); put('cone', cone(), 8, .4)
     for i in range(2): q, L = pine_tree(20 + i, 9.5 + i); put(f'pine_{i}', q, 8); leaf(f'pine_{i}_leaf', L)
     for i in range(2): q, L = cypress_tree(30 + i, 9 + i * 2.5); put(f'cypress_{i}', q, 0); leaf(f'cypress_{i}_leaf', L)
     for i in range(2): q, L = palm_tree(40 + i, 7.5 + i * 1.6); put(f'palm_{i}', q, 8); leaf(f'palm_{i}_leaf', L)

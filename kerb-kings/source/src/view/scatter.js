@@ -27,6 +27,7 @@ export class Scatter {
     const g = this.track.point(this.track.start + 1.2, 0); this.put('gantry', g.x, g.y, g.z, this.track.yaw(this.track.start));
     for (const [x, z, k, h, c] of [[-60, 120, 1, 46, 0], [150, 150, 1.1, 70, 2], [-210, 130, 0.9, 38, 4], [-420, -20, 1.15, 60, 7], [40, -330, 1.2, 120, 8], [-180, -60, 0.95, 64, 3]]) this.put('balloon', x, h, z, c, k, COLS[c]);
     for (const [x, z, a] of [[-256, 12, 2.7], [-270, 2, 2.9], [-262, -16, 1.1], [-246, -8, 2.8], [-262, 92, 1.2], [-214, 110, 2.1], [-120, 62, 1.5], [-60, 90, 1.9], [10, 58, 1.2], [70, 84, 2.2], [120, 52, 1.7], [-30, 150, 0.6], [180, 120, 2.4], [-330, 120, 1.0], [-420, 40, 0.3], [-440, -90, 0.1]]) this.put('yacht', x, -0.05, z, a, 1);
+    this.yachts = this.list.yacht.map((o, i) => ({ x: o.x, z: o.z, yaw: [2.7, 2.9, 1.1, 2.8, 1.2, 2.1, 1.5, 1.9, 1.2, 2.2, 1.7, 0.6, 2.4, 1, 0.3, 0.1][i] })); delete this.list.yacht;
   }
   paddock() { // grandstands, crowd, palms, lamps and café tables along the harbour front
     const t = this.track, dens = this.amount; for (const x of [-52, -24, 4, 32]) { const s = t.near(x, 0), w = t.get('wallL', s), z = -w - 1.2; this.put('stand', x, 2.95, z); this.take(x, z - 4, 9, 0.35); this.take(x - 7, z - 4, 6, 0.4); this.take(x + 7, z - 4, 6, 0.4);

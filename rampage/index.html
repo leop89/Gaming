@@ -156,6 +156,11 @@
   <div class="askCard"><h3 id="askTitle"></h3><p id="askText"></p><div class="btnRow"><button id="askNo">CANCEL</button><button id="askYes" class="ghost"></button></div></div>
 </div>
 
+<script>
+// no 3D graphics in this browser: say so instead of loading forever
+(function () { var c = document.createElement('canvas'), ok = false; try { ok = !!c.getContext('webgl2'); } catch (e) {}
+  if (!ok) document.getElementById('loadText').textContent = 'This browser has 3D graphics turned off. Try Chrome, Edge or Safari, or turn on "graphics acceleration" in its settings.'; })();
+</script>
 <script src="assets.js?v=24"></script>
 <script src="assets_world.js?v=26"></script>
 <script src="assets_people.js?v=26"></script>

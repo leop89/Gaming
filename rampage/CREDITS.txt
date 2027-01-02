@@ -33,7 +33,7 @@ Chimpanzee: "Male Chimpanzee Hairless: Rigged, Animated" by Animal Animator (@an
   (Simplified for real-time use; lab collar added in-game.)
 Citizens: 14 people from the Microsoft Rocketbox Avatar Library (MIT licence, (c) Microsoft Corporation),
   https://github.com/microsoft/Microsoft-Rocketbox - simplified, one picture each, put on the game's skeleton.
-  Movement: Mixamo (Adobe) animations (idle, walk, run, terrified, hit, death; royalty-free).
+  Movement: motion capture from the same library (MIT); falls and flinches from Mixamo (Adobe, royalty-free).
 
 Silverback gorilla: "Gorilla" by voltairevillela (original by T Reey and Planeta-Elefante)
   https://sketchfab.com/3d-models/67818ed7370d49a1841fd10e527216ba - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); re-textured, animations slowed.

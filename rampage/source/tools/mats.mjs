@@ -1,0 +1,3 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read('packed3/cars.glb');
+for (const s of doc.getRoot().listScenes()) { const ms = new Map(); s.traverse(n => { const m = n.getMesh(); if (m) for (const p of m.listPrimitives()) { const mt = p.getMaterial(); const k = mt.getName(); const c = (ms.get(k) || [0, mt.getBaseColorFactor().map(x=>x.toFixed(2)).join(','), !!mt.getBaseColorTexture()]); c[0] += p.getIndices().getCount()/3; ms.set(k, c); } }); console.log(s.getName(), [...ms].map(([k,v]) => `${k}(${v[0]}|${v[1]}|${v[2]?'T':''})`).join('  ')); }

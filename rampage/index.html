@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#07080a">
 <title>RAMPAGE — 5th Avenue</title>
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -52,8 +52,8 @@
 <div id="touchPad">
   <div id="stickBase"><div id="stickKnob"></div></div>
   <button id="tPause" aria-label="Pause"><i class="pz"></i></button>
-  <button id="tFire" aria-label="Fire">FIRE</button><button id="tAim" aria-label="Aim">AIM</button><button id="tJump" aria-label="Jump">JUMP</button>
-  <button id="tReload" aria-label="Reload">RELOAD</button><button id="tNade" aria-label="Grenade">GRENADE</button><button id="tSwap" aria-label="Next weapon">GUN</button><button id="tCrouch" aria-label="Crouch">DUCK</button>
+  <button id="tFire" aria-label="Fire">FIRE</button><button id="tAim" aria-label="Aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg><small>AIM</small></button><button id="tJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 20l7-7 7 7"/></svg><small>JUMP</small></button><button id="tReload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 2v5h-5"/></svg><small>RELOAD</small></button><button id="tNade" aria-label="Grenade"><svg viewBox="0 0 24 24"><circle cx="11" cy="15" r="7"/><path d="M11 8V5h5l3 4M8 5h3"/></svg><small>GRENADE</small></button>
+  <button id="tSwap" aria-label="Next weapon"></button>
 </div>
 <div id="turnPhone"><div class="phone"></div><b>TURN YOUR PHONE SIDEWAYS</b></div>
 
@@ -84,7 +84,7 @@
       <span><b>R</b> reload</span><span><b>G</b> grenade</span>
       <span><b>1-4</b> or wheel: weapons</span><span><b>P</b> pause, <b>M</b> mute</span>
     </div>
-    <div class="keys phone"><span><b>Left thumb</b> move (push far to run)</span><span><b>Right thumb</b> look around</span><span><b>FIRE</b> hold, and slide to aim</span><span><b>JUMP</b> over stomps</span><span><b>AIM</b> sights, <b>GUN</b> next weapon, <b>DUCK</b> crouch</span></div>
+    <div class="keys phone"><span><b>Left thumb</b> move (push far to run)</span><span><b>Right thumb</b> look around</span><span><b>FIRE</b> hold, and slide to aim</span><span><b>JUMP</b> over stomps</span><span><b>Gun name</b> tap it to switch weapon</span></div>
   </div>
 </div>
 
@@ -94,7 +94,7 @@
     <p>Built with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT).</p>
     <h3>Characters</h3>
     <p>Chimpanzee: <a href="https://sketchfab.com/3d-models/male-chimpanzee-hairless-rigged-animated-c53e8ca04bb54d5e8649d95b437e2ca3" target="_blank" rel="noopener">"Male Chimpanzee Hairless: Rigged, Animated"</a> by Animal Animator, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Simplified; lab collar added.</p>
-    <p>Citizens: 14 people from the Microsoft Rocketbox Avatar Library, <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">github.com/microsoft/Microsoft-Rocketbox</a> (MIT licence), simplified for the game. Movement: Mixamo (Adobe) animations, royalty-free.</p>
+    <p>Citizens: 14 people from the Microsoft Rocketbox Avatar Library, <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">github.com/microsoft/Microsoft-Rocketbox</a> (MIT licence), simplified for the game. Movement: motion capture from the same library (MIT); falls and flinches from Mixamo.</p>
     <h3>New York street</h3>
     <p>Yellow taxi: <a href="https://sketchfab.com/3d-models/afd41a5c55ee44e6a7ecc589290c8b43" target="_blank" rel="noopener">"New York Taxi"</a> by SidewalkNZ · Parked cars: <a href="https://sketchfab.com/3d-models/aeb2699532b4402e8b75ec8888b800b9" target="_blank" rel="noopener">"Low-Poly Sedan car"</a> by scailman · Traffic signals: <a href="https://sketchfab.com/3d-models/bad8aa4988474919be8f48920dde7e3d" target="_blank" rel="noopener">"NYC 80's Traffic Light"</a> by evgenymur · Fire hydrants: <a href="https://sketchfab.com/3d-models/f021bbb7c5f14cee9f102109c78cb563" target="_blank" rel="noopener">"NYC Fire Hydrant"</a> by eseftel · Subway entrances: <a href="https://sketchfab.com/3d-models/9bf519fd97ec4685a5d171442494c2a6" target="_blank" rel="noopener">"Subway Entrance V2"</a> by johhny_3D (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
     <p><a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0): Asphalt 04, Square Concrete Pavers, Brown Brick 02, White Sandstone Bricks and Rectangular Facade Tiles textures. Skyscrapers, windows and storefronts are generated in the game.</p>
@@ -161,12 +161,12 @@
 (function () { var c = document.createElement('canvas'), ok = false; try { ok = !!c.getContext('webgl2'); } catch (e) {}
   if (!ok) document.getElementById('loadText').textContent = 'This browser has 3D graphics turned off. Try Chrome, Edge or Safari, or turn on "graphics acceleration" in its settings.'; })();
 </script>
-<script src="assets.js?v=24"></script>
-<script src="assets_world.js?v=26"></script>
-<script src="assets_people.js?v=26"></script>
-<script src="assets_fps.js?v=24"></script>
-<script src="assets_tex.js?v=26"></script>
-<script>window.ASSET_V = 24;</script>
-<script src="game.js?v=27"></script>
+<script src="assets.js?v=30"></script>
+<script src="assets_world.js?v=30"></script>
+<script src="assets_people.js?v=30"></script>
+<script src="assets_fps.js?v=30"></script>
+<script src="assets_tex.js?v=30"></script>
+<script>window.ASSET_V = 30;</script>
+<script src="game.js?v=30"></script>
 </body>
 </html>

@@ -205,7 +205,7 @@ export function updatePlayer(dt) {
     });
   }
   if (view.dot) {
-    view.dot.emissiveIntensity = player.aim;
+    view.dot.emissiveIntensity = 0.3 + 0.7 * player.aim;
   } // the lit ring only lines up when your eye is behind the sight
   if (view.flashT > 0) {
     view.flashT -= dt;

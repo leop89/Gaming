@@ -194,7 +194,6 @@ const PARKED = [
   ['Van', 0.1],
   ['BoxTruck', 0.06],
   ['NYPD', 0.06],
-  ['Sedan', 0.06],
 ];
 export function pickCar(r) {
   let a = 0;
@@ -205,8 +204,8 @@ export function pickCar(r) {
   return TPL.Taxi ? 'Taxi' : 'Sedan';
 }
 export function car(C, x, z, ry, kind, pad) {
+  if (!TPL.Camry) return { position: new THREE.Vector3(x, 0, z) }; // the detailed cars are still downloading: leave the space free, the block is rebuilt when they arrive
   prepCars();
-  if (kind === 'Taxi' && !TPL.CrownVic) kind = 'Taxi';
   if (TPL[kind]) {
     const t = TPL[kind],
       off = centered(kind),

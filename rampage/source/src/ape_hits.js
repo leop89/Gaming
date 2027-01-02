@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { apeSfx } from './sound.js';
 import { live } from './state.js';
 import { clamp, rand } from './core.js';
-import { player } from './world.js';
+import { player, enemies, items, blocked } from './world.js';
 import { spawnEnemy, LED_BLINK, alertChimp } from './ape_body.js';
 import { allyHitting } from './citizens.js';
 import { spawnItem } from './items.js';
@@ -34,6 +34,22 @@ export function chimpHit(e, dmg, head) {
     }
   }
 }
+/** Somewhere to drop a pickup: beside the body, not inside it or anything else. */
+function clearGround(e) {
+  const bodies = enemies.filter(o => o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 4);
+  let best = null;
+  for (let i = 0; i < 14; i++) {
+    const a = rand(0, 6.28),
+      d = e.T.radius + rand(0.7, 1.5),
+      x = e.x + Math.sin(a) * d,
+      z = e.z + Math.cos(a) * d;
+    if (blocked(x, z, 0.5)) continue;
+    const room = Math.min(9, ...bodies.map(o => Math.hypot(o.x - x, o.z - z) - o.T.radius), ...items.map(o => Math.hypot(o.x - x, o.z - z) - 0.5));
+    if (!best || room > best.room) best = { room, x, z };
+    if (room > 0.7) break;
+  }
+  return best ? [best.x, best.z] : [e.x, e.z];
+}
 export function chimpDie(e) {
   e.deadT = 0;
   e.rollDir = Math.random() < 0.5 ? -1 : 1;
@@ -46,10 +62,10 @@ export function chimpDie(e) {
   if (e.T.boss) {
     showMessage('SUBJECT ZERO IS DOWN!', 3);
   } else if ((e.T.tier || 2) >= 3 && Math.random() < 0.6)
-    spawnItem('armor', e.x + rand(-0.4, 0.4), e.z + rand(-0.4, 0.4), true); // the big ones drop a body shield
+    spawnItem('armor', ...clearGround(e), true); // the big ones drop a body shield
   else if (Math.random() < (e.T.tier === 1 ? 0.25 : 0.55)) {
     const r = Math.random();
-    spawnItem(r < 0.55 ? 'ammo' : r < 0.85 ? 'health' : 'armor', e.x + rand(-0.4, 0.4), e.z + rand(-0.4, 0.4), true);
+    spawnItem(r < 0.55 ? 'ammo' : r < 0.85 ? 'health' : 'armor', ...clearGround(e), true);
   }
 }
 // ray vs capsule (segment A-B, radius r): distance along the ray, or -1

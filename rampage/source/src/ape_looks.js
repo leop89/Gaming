@@ -75,7 +75,7 @@ function gorillaCoat(mat) {
         `#include <map_fragment>
         vec3 fwd = vec3(-0.756, 0.0, 0.654); float along = dot(vRest - vec3(0.37, 0.13, -0.34), fwd);          // 0 at the hips, 1.15 at the head
         float clump = fn(vRest * vec3(26.0, 9.0, 26.0)), hair = fn(vRest * vec3(120.0, 26.0, 120.0) + clump * 3.0);
-        float saddle = smoothstep(-0.3, -0.05, along) * (1.0 - smoothstep(0.35, 0.62, along)) * smoothstep(-0.05, 0.45, vRestN.y) * smoothstep(-0.05, 0.25, vRest.y);
+        float saddle = smoothstep(-0.45, 0.1, along) * (1.0 - smoothstep(0.4, 0.95, along)) * smoothstep(-0.25, 0.6, vRestN.y) * smoothstep(-0.05, 0.25, vRest.y);
         float face = smoothstep(1.24, 1.34, along) * smoothstep(0.3, 0.4, vRest.y); float skin = max(face, smoothstep(-0.78, -0.88, vRest.y));
         vec3 coat = mix(vec3(0.022, 0.021, 0.024), vec3(0.17, 0.175, 0.19), saddle * (0.55 + 0.6 * clump)) * (0.45 + 1.1 * hair);
         diffuseColor.rgb = mix(coat, vec3(0.045, 0.04, 0.04) * (0.7 + 0.5 * clump), skin);`,

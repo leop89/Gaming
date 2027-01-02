@@ -129,10 +129,10 @@ export function streamExtras() {
       const g = await parseGLB('cars');
       tameCars(g);
       registerTemplates(g);
-      NYC.carsReady = false;
+
       if (live.chunks.size) {
         const pc = Math.floor(-player.z / ST.chunk);
-        for (const C of [...live.chunks.values()]) if (C.i > pc && C.i * ST.chunk + player.z > 15) removeChunk(C);
+        for (const C of [...live.chunks.values()]) if (live.gameState !== 'playing' || (C.i > pc && C.i * ST.chunk + player.z > 15)) removeChunk(C);
         updateStreet();
       } // rebuild what is not right under the player's feet
     } catch (e) {

@@ -24,7 +24,7 @@ export const GUN_VIEW = {};
 const FPS_RIG = {
   fps_rifle: {
     anim: { idle: 'Anim_Idle', walk: 'Anim_Walk', run: 'Anim_Run', fire: 'Anim_Shoot', reload: 'Reload_Fast', draw: 'Anim_Draw' },
-    hip: [0.035, -0.03, 0.02],
+    hip: [0.05, -0.052, -0.035],
     ads: [-0.043, -0.006, 0.03],
     gun: /^(Rifle|Silencer)$/,
     bone: 'ACRRifle_058',
@@ -73,6 +73,10 @@ function buildFpsView(W, g) {
       o.castShadow = false;
       if (o.material.transparent) o.renderOrder = 2;
     }
+  });
+  rig.traverse(o => {
+    if (o.isMesh && /arm|glove|sleeve|hand/i.test(o.material.name))
+      Object.assign(o.material, { roughness: 1, roughnessMap: null, metalness: 0, metalnessMap: null, envMapIntensity: 0.6 }); // cloth does not glint
   });
   act.idle.play();
   mixer.update(0.01);
@@ -130,7 +134,7 @@ export function buildViewmodels() {
         );
         F.muzzle.add(flash);
         g.updateMatrixWorld(true);
-        flash.scale.setScalar((k === '3' ? 0.3 : 0.2) / F.muzzle.getWorldScale(new THREE.Vector3()).x);
+        flash.scale.setScalar((k === '3' ? 0.42 : 0.3) / F.muzzle.getWorldScale(new THREE.Vector3()).x);
         flash.visible = false;
         g.traverse(o => {
           if (o.material) {

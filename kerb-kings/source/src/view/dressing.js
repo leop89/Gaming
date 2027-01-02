@@ -1,7 +1,7 @@
 // Dresses the ten extra tracks: plants and stones everywhere, then each place's own landmarks.
 import * as THREE from 'three';
 import { walled } from './road.js';
-const FENCE = { posts: 'posts', fence: 'fence', rocks: 'rocks', iron: 'iron', armco: 'armco' }, TAU = Math.PI * 2;
+const FENCE = { posts: 'posts', fence: 'fence', rocks: 'rocks', iron: 'iron', armco: 'armco', sugar: 'sugar' }, TAU = Math.PI * 2;
 export function dress(S) {
   const k = S.look, t = S.track, g = t.point(t.start + 1.2, 0); S.put('gantry', g.x, g.y, g.z, t.yaw(t.start)); S.extra = { spin: [], glow: [] }; if (THINGS[k.things]) THINGS[k.things](S, t); edges(S, t); (k.plants || []).forEach((p) => grow(S, t, ...p));
 }
@@ -52,6 +52,12 @@ const THINGS = {
     S.paddock(false); for (const [x, z, a] of [[-180, 120, 2.6], [150, 260, 3.5], [-60, -70, 0]]) { if (S.road(x, z).edge < 20) continue; S.put('manor', x, S.land.height(x, z) + 0.8, z, a, 1.5); S.take(x, z, 22, 0.3); } along(t, 19, (s) => beside(S, t, 'lamp', s, S.rnd() < 0.5 ? -1 : 1, 1.3, 0.5));
   },
   magma(S, t) { S.paddock(false); },
+  snack(S, t) { // everything is breakfast, and everything is huge
+    S.paddock(false); const over = (name, s, r) => { const p = t.point(s, 0), q = [t.point(s, -19), t.point(s, 19)]; S.put(name, p.x, p.y - 0.1, p.z, t.yaw(s)); for (const o of q) S.take(o.x, o.z, r, 0.4); return p; }; over('cereal', t.near(-178, 0), 12); S.donutAt = t.land + 88; over('donut', S.donutAt, 9); over('donut', t.near(20, -256), 9);
+    const big = [['pancakes', 17], ['milk', 12], ['mug_0', 13], ['toaster', 20], ['jam', 9], ['egg', 15], ['half', 8], ['strawberry', 6], ['mug_1', 13], ['strawberry', 6], ['half', 8]]; for (const [x, z, n, a] of [[170, -95, 'pancakes', 0], [-150, -90, 'mug_0', 2.2], [-165, -270, 'toaster', 0.5], [150, -300, 'milk', 2.6]]) { const r = big.find((b) => b[0] === n)[1]; if (S.road(x, z).edge > r - 2) { S.put(n, x, S.land.height(x, z) - 0.3, z, a, n === 'toaster' ? 1.3 : 1.25); S.take(x, z, r * 1.25, 0.3); } }
+    let i = 0; along(t, 15.5, (s) => { const [n, r] = big[i++ % big.length], side = i % 2 ? 1 : -1; beside(S, t, n, s, side, r + 1.5 + S.rnd() * 9, r, { turn: (S.rnd() - 0.5) * 1.1, up: n === 'egg' ? 0.5 : -0.3, scale: 0.9 + S.rnd() * 0.35, shade: 0.3 }) || beside(S, t, 'strawberry', s, -side, 7 + S.rnd() * 6, 5.5, { turn: S.rnd() * 6, up: -0.4 }); });
+    for (const [x, z, a, k] of [[60, -60, 1.3, 1], [-90, -60, 1.8, 1.1], [-120, -180, 0.4, 1]]) if (S.road(x, z).edge > 26) { S.put('fork', x, S.land.height(x, z) + 1.2, z, a, k); S.take(x, z, 14, 0.5); }
+  },
   orbit(S, t) {
     const d = t.point(t.start - 20, -t.get('wallL', t.start) - 1); for (const x of [-36, -6, 24]) S.put('deck', x + 4, S.sy, d.z + 0.3, 0); S.paddock(false); for (let s = 10; s < t.len; s += 31) for (const side of [-1, 1]) { if (s > t.lip - 4 && s < t.land + 4) continue; const p = t.point(s, side * (t.get(side > 0 ? 'wallR' : 'wallL', s) + 1.0)); if (Math.abs(p.x) < 60 && p.z < 0 && Math.abs(p.z) < 20) continue; S.put('beacon', p.x, p.y - 0.2, p.z); }
     S.put('station', -60, 60, 130, 0.5, 1.7); S.put('station', 420, -60, -160, 1.9, 1.3); for (const [x, y, z, a] of [[120, 46, 90, 1], [-280, 70, 130, 2], [30, 30, -120, 0.4], [-430, 40, 330, 2.2]]) S.put('satellite', x, y, z, a, 1.8); for (let i = 0; i < 150; i++) { const a = S.rnd() * TAU, R = 190 + S.rnd() * 420, k = 2 + S.rnd() ** 3 * 26, x = -60 + Math.cos(a) * R, z = 160 + Math.sin(a) * R, y = -90 + S.rnd() * 200; if (S.road(x, z).dist < 40 + k) continue; S.put('asteroid', x, y, z, S.rnd() * 6, [k, k * (0.6 + S.rnd() * 0.5), k], null, S.rnd() * 3); }

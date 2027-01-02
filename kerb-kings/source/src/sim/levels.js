@@ -1,4 +1,4 @@
-// The eleven tracks: shape, jump, hazards and rules. How each place looks is in view/looks.js.
+// The twelve tracks: shape, jump, hazards and rules. How each place looks is in view/looks.js.
 // Points are x, z, height, half width. Every track opens with the same straight, so grids, stands and podium always fit.
 const S = (y, w = 9) => [[-118, 0, y, w - 0.5], [0, 0, y, w], [112, 0, y, w]];
 export const LEVELS_LIST = [
@@ -23,5 +23,7 @@ export const LEVELS_LIST = [
     pts: [...S(7), [190, -24, 9, 8.5], [244, -82, 13, 8.5], [256, -158, 18, 8.5], [226, -228, 22, 8.5], [222, -302, 25, 8.5], [172, -360, 26, 8.5], [96, -380, 26, 9], [20, -380, 23, 9], [-56, -378, 20, 9], [-126, -354, 19, 8.5], [-190, -322, 21, 8.5], [-254, -294, 20, 8.5], [-292, -236, 17, 8.5], [-280, -168, 14, 8.5], [-292, -98, 11, 8.5], [-264, -32, 8.5, 8.5], [-192, -2, 7.2, 9]], hazards: [['fire', 252, -120], ['fire', 224, -266], ['fire', -222, -308], ['fire', -286, -200]] },
   { id: 'orbit', name: 'Orbit One', blurb: 'Low gravity, no ground and a very long way down.', stars: 3, edge: 'rail', gravity: 0.6, gap: 58, void: true, kerb: ['#35d6ff', '#1a1440'], lip: [-172, 262],
     pts: [...S(0), [184, 20, 2, 9], [226, 78, 8, 8.5], [204, 142, 15, 8.5], [136, 168, 21, 8.5], [84, 214, 27, 8.5], [84, 282, 33, 8.5], [34, 334, 38, 8.5], [-38, 328, 40, 8.5], [-84, 278, 38, 9], [-148, 262, 35, 9], [-236, 262, 27, 9], [-312, 250, 20, 9], [-364, 200, 14, 8.5], [-360, 130, 9, 8.5], [-314, 78, 5, 8.5], [-284, 20, 2, 8.5], [-226, -4, 0.5, 9], [-176, 0, 0, 9]], hazards: [['asteroid', 222, 110], ['asteroid', 82, 250], ['asteroid', -364, 164]] },
+  { id: 'snack', name: 'Big Breakfast', blurb: 'You are toy-sized, the milk is spilt and the cat is awake.', stars: 2, edge: 'sugar', kerb: ['#e3126a', '#fff6e0'], lip: [-112, -370],
+    pts: [...S(5), [184, -10, 5.5, 9], [244, -50, 7, 8.5], [264, -120, 10, 8.5], [230, -184, 13, 8.5], [162, -198, 15, 8.5], [102, -166, 15, 8.5], [46, -122, 14, 8.5], [-18, -122, 14, 8.5], [-54, -172, 16, 8.5], [-22, -228, 18, 8.5], [34, -264, 19, 8.5], [48, -326, 19, 8.5], [0, -368, 18, 9], [-74, -372, 17, 9], [-150, -370, 15, 9], [-230, -368, 13, 9], [-308, -350, 12, 9], [-352, -294, 11, 8.5], [-334, -228, 10, 8.5], [-276, -188, 9, 8.5], [-256, -128, 8, 8.5], [-300, -74, 7, 8.5], [-292, -18, 6, 8.5], [-232, 0, 5, 9], [-176, 0, 5, 9]], hazards: [['orange', 262, -96], ['paw', 74, -142], ['orange', -38, -200], ['paw', -266, -160]] },
 ];
 export const levelById = Object.fromEntries(LEVELS_LIST.map((l) => [l.id, l]));

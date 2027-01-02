@@ -12,5 +12,6 @@ export const FORMS = {
   jungle: (x, z, d, b) => ({ h: b + (fbm(x * 0.014, z * 0.014) - 0.42) * 34 * smooth((d - 16) / 70) + 90 * smooth((d - 170) / 330) * ridge(x * 0.006, z * 0.006, 3), e: 60 }),
   gloom: (x, z, d, b) => ({ h: b + (fbm(x * 0.013, z * 0.013) - 0.45) * 22 * smooth((d - 16) / 70) + 60 * smooth((d - 210) / 330) * ridge(x * 0.006, z * 0.006, 3), e: 60 }),
   volcano: (x, z, d, b) => { const R = Math.hypot(x + 20, z + 190), cone = Math.max(0, 128 - R) * 1.05, rim = R < 20 ? cone - (20 - R) * 3.2 : cone, e = 120 - d + (fbm(x * 0.012, z * 0.012) - 0.5) * 60; const lump = (ridge(x * 0.02, z * 0.02, 3) - 0.5) * 9 * smooth((d - 15) / 40); return { h: e > 0 || R < 130 ? Math.max(b * smooth((e + 10) / 40) + lump, rim * smooth((d - 20) / 30) + Math.min(b, 12)) : -Math.min(8, 0.8 - e * 0.08) + 70 * smooth((d - 480) / 300) * ridge(x * 0.006, z * 0.006, 3), e: R < 130 ? 60 : e }; },
+  table: (x, z, d, b) => { const k = smooth((d - 16) / 60), w = fbm(x * 0.009, z * 0.009); return { h: b * (1 - 0.5 * smooth((d - 120) / 300)) + (Math.sin(x * 0.045 + w * 9) * Math.sin(z * 0.038 + w * 7) * 2.6 + (w - 0.45) * 12) * k, e: 60 }; }, // a rumpled tablecloth
   none: () => ({ h: -400, e: -60 }),
 };

@@ -82,7 +82,7 @@ export class Track {
     for (let i = 0; i < this.n; i++) {
       const s = i * this.step, h = this.half[i], c = this.curve[i], inTown = s > this.town[0] && s < this.town[1], gal = s > this.gallery[0] - 14 && s < this.gallery[1] + 14, jump = s > this.lip - 40 && s < this.land + 30;
       let l = inTown ? 2.2 : 5.5, r = l;
-      if (!this.home) { l = r = { snow: 4.5, rocks: 4.5, rail: 2.4, stone: 3, iron: 3.4, wall: 3 }[this.level.edge] ?? 5; if (c < -0.012) l += 1.2; if (c > 0.012) r += 1.2; }
+      if (!this.home) { l = r = { snow: 4.5, rocks: 4.5, rail: 2.4, stone: 3, iron: 3.4, sugar: 3.6, wall: 3 }[this.level.edge] ?? 5; if (c < -0.012) l += 1.2; if (c > 0.012) r += 1.2; }
       if (gal) l = r = 1.6; else if (jump) l = r = 0.9; else if (this.home) { if (c < -0.012) l += 1.5; if (c > 0.012) r += 1.5; }
       if (s < 190 || s > this.len - 110) { l = 3.2; r = 2.4; }
       this.wallL[i] = h + l; this.wallR[i] = h + r;

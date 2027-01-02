@@ -232,7 +232,102 @@ def drone():
 def skycar(): q = Q(); q.add(subdiv(box((2.2, 5, .9), (0, 0, 0), .4, 2), 1), M('#232a44', .2, .6)); [(q.add(box((.7, .12, .2), (s * .7, 2.45, 0), .03, 1), M('#fff2d0', .2, 0, 0, .95)), q.add(box((.7, .12, .16), (s * .7, -2.45, .05), .03, 1), M('#ff2a3a', .2, 0, 0, .95))) for s in (1, -1)]; q.add(box((1.9, 3.6, .1), (0, 0, -.45), .03, 1), M('#2fd0ff', .2, 0, 0, .8)); return q
 def lantern(): q = lamp(); return q
 
+# ---- breakfast table: 1 m in the game is 1 cm in the kitchen ----
+def words(text, size, depth, mat, q, rot, loc):
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = size; cu.extrude = depth; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.resolution_u = 3; cu.offset = size * .03; o = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o)
+    me.transform(Matrix.Translation(loc) @ Matrix.Rotation(rot[2], 4, 'Z') @ Matrix.Rotation(rot[1], 4, 'Y') @ Matrix.Rotation(rot[0], 4, 'X')); o = bpy.data.objects.new('tm', me); bpy.context.scene.collection.objects.link(o); q.add(o, mat, 30)
+def torus(R, r, n=48, m=20, axis='z'):
+    V = []; F = []
+    for i in range(n):
+        for j in range(m):
+            a, b = i / n * 6.2832, j / m * 6.2832; p = ((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), r * math.sin(b)); V.append(p if axis == 'z' else (p[0], -p[2], p[1])); F.append((i * m + j, ((i + 1) % n) * m + j, ((i + 1) % n) * m + (j + 1) % m, i * m + (j + 1) % m))
+    return obj_from(V, F)
+def cereal():
+    q = Q(); R, C, Y = M('#e3122c', .6), M('#c9a06a', .95), M('#ffd21f', .5); W_, L, H = 15.5, 20, 15
+    for s in (1, -1): q.box((min(s * W_, s * (W_ + .5)), -L, -3), (max(s * W_, s * (W_ + .5)), L, H), R); q.box((min(s * (W_ - .1), s * W_), -L, -3), (max(s * (W_ - .1), s * W_), L, H), C)
+    q.box((-W_ - .5, -L, H), (W_ + .5, L, H + .5), R); q.box((-W_, -L, H - .1), (W_, L, H), C)
+    for e in (1, -1):
+        for s in (1, -1): q.add(prism([(s * W_, e * L), (s * (W_ + 9), e * (L + 5)), (s * (W_ + 9), e * (L + 5.4)), (s * W_, e * (L + .5))], 'z', -1, H), C)
+        q.add(prism([(e * L, H), (e * (L + 5), H + 10), (e * (L + 5.5), H + 10), (e * (L + .5), H)], 'x', -W_, W_), Y); words("KERB-O'S", 7.4, .15, R, q, (math.pi / 2 - e * 0 , 0, math.pi if e > 0 else 0), (0, e * (L + 3.1), H + 5.4)); q.P[-1][:, 1] += e * (q.P[-1][:, 2] - H - 5.4) * .5
+    for s in (1, -1): words("KERB-O'S", 9, .15, Y, q, (math.pi / 2, 0, s * math.pi / 2), (s * (W_ + .6), 0, 9)); [(q.add(torus(2.0, .8, 24, 10, 'z'), M(c, .8)), rotx(q, s, W_, y)) for y, c in ((-16, '#ffb02e'), (16, '#36c46a'))]
+    return q
+def rotx(q, s, w, y): p = q.P[-1].copy(); n = q.N[-1].copy(); q.P[-1] = np.stack([p[:, 2] * s + s * (w + .9), p[:, 0] * s + y, p[:, 1] + 7], 1).astype('f'); q.N[-1] = np.stack([n[:, 2] * s, n[:, 0] * s, n[:, 1]], 1).astype('f')
+def donut():
+    q = Q(); q.add(torus(25, 8, 64, 24, 'y'), M('#c98a4b', .8), 180); at(q, 0, 0, 7); r = np.random.default_rng(3); V, F = [], []; n, m = 96, 22
+    for i in range(n):
+        a = i / n * 6.2832; lim = 1.75 + .28 * math.sin(a * 9) + .16 * math.sin(a * 17 + 1)
+        for j in range(m + 1): b = math.pi / 2 + (j / m * 2 - 1) * lim; k = 8.55 if 0 < j < m else 7.8; V.append(((25 + k * math.cos(b)) * math.cos(a), k * math.sin(b), (25 + k * math.cos(b)) * math.sin(a) + 7))
+    F = [(i * (m + 1) + j, i * (m + 1) + j + 1, ((i + 1) % n) * (m + 1) + j + 1, ((i + 1) % n) * (m + 1) + j) for i in range(n) for j in range(m)]
+    for s in (1, -1): q.add(obj_from([(x, y * s, z) for x, y, z in V], F if s > 0 else [f[::-1] for f in F]), M('#ff6fae', .22), 180)
+    cols = ['#ffffff', '#ffd21f', '#2fb8ff', '#36c46a', '#8b5bff']
+    for i in range(210): a, b = r.random() * 6.283, math.pi / 2 + r.uniform(-1.3, 1.3); s = 1 if i % 2 else -1; c = np.array([(25 + 8.65 * math.cos(b)) * math.cos(a), s * 8.65 * math.sin(b), (25 + 8.65 * math.cos(b)) * math.sin(a) + 7]); ta = np.array([-math.sin(a), 0, math.cos(a)]); tb = np.array([-math.sin(b) * math.cos(a), s * math.cos(b), -math.sin(b) * math.sin(a)]); w = r.random() * 6.28; d = (ta * math.cos(w) + tb * math.sin(w)) * .75; q.add(tube([c - d, c + d], .24, 5), M(cols[i % 5], .3))
+    return q
+def loop(c='#ffb02e'): q = Q(); q.add(torus(.9, .42, 20, 9), M(c, .85), 180); at(q, 0, 0, .4); return q
+def pancakes():
+    q = Q(); r = np.random.default_rng(2)
+    for i in range(6): o = lathe([(0, 0), (.1, 14), (1.1, 15), (2.1, 14.4), (2.35, 13), (2.35, 0)], 44, 'z'); q.add(o, M('#d9974a', .85), 180); z = q.P[-1][:, 2]; q.C[-1] = q.C[-1] * np.where(z > 2.0, .72, np.where((z > .6) & (z < 1.8), 1.3, 1))[:, None]; at(q, r.uniform(-.9, .9), r.uniform(-.9, .9), i * 2.3)
+    q.add(lathe([(0, 11.5), (.3, 12), (.7, 11), (.8, 0)], 40, 'z'), M('#a84a08', .06), 180); at(q, 0, 0, 14)
+    for a, L in ((.3, 9), (1.4, 5), (2.6, 11), (3.7, 7), (4.9, 10), (5.7, 4)): q.add(tube([(math.cos(a) * 11, math.sin(a) * 11, 14.4), (math.cos(a) * 15, math.sin(a) * 15, 14), (math.cos(a) * 16, math.sin(a) * 16, 12), (math.cos(a) * 16, math.sin(a) * 16, 13 - L)], [1.5, 1.3, 1.0, 1.2], 9), M('#a84a08', .06), 180)
+    q.add(subdiv(box((6, 6, 2.6), (1, 0, 16), .5, 2), 1), M('#ffe27a', .35)); return q
+def milk():
+    q = Q(); w, b, t = M('#f8fbff', .5), M('#1e7fe0', .5), M('#eaf2fb', .5); q.box((-8, -8, -2), (8, 8, 30), w); q.box((-8.1, -8.1, 3), (8.1, 8.1, 11), b); q.add(prism([(-8, 30), (8, 30), (.6, 39), (-.6, 39)], 'x', -8, 8), b); q.box((-8, -.6, 38.5), (8, .6, 42), t); words('MILK', 6.6, .15, b, q, (math.pi / 2, 0, math.pi), (0, 8.1, 20)); words('MILK', 6.6, .15, b, q, (math.pi / 2, 0, 0), (0, -8.1, 20)); [(q.add(rough_ball(1, i, .3, 1, 2, (sx, .15, sz)), M('#1b1f2a', .5)), at(q, x, s * 8.05, z)) for s in (1, -1) for i, (x, z, sx, sz) in enumerate(((-4, 27, 2.6, 1.5), (5, 14, 2, 1.4), (-5.5, 14, 1.5, 1.2)))]; return q
+def mug(c='#2fb0a4'):
+    q = Q(); q.add(lathe([(0, 0), (0, 7.4), (1, 8.2), (18, 8.4), (18.4, 8.1), (18, 7.7), (2, 7.5), (2, 0)], 40, 'z'), M(c, .15), 40); q.add(tube([(8, 0, 15), (13, 0, 15), (15, 0, 10), (13, 0, 5), (8, 0, 4)], 1.3, 12), M(c, .15), 180); q.add(lathe([(15.6, 7.7), (15.65, 0)], 40, 'z'), M('#5a3014', .1)); q.add(torus(4.5, .5, 30, 6), M('#e8cfa0', .3)); at(q, 0, 0, 15.5); return q
+def toaster(): q = Q(); s = M('#dfe6ec', .12, .9); q.add(subdiv(box((34, 17, 20), (0, 0, 12), 3, 3), 1), s, 180); q.box((-15, -8, 0), (15, 8, 2.5), M('#1c1f26', .5)); [q.box((-12, y - 1.6, 21.7), (12, y + 1.6, 22.15), M('#15100d', .9)) for y in (-3.6, 3.6)]; [q.box((-11, y - .5, 21.9), (11, y + .5, 22.25), M('#ff5a1a', .3, 0, 0, .7)) for y in (-3.6, 3.6)]; q.add(box((1.6, 2.4, 1.6), (17.8, 0, 15), .4, 2), M('#e3122c', .3)); q.add(lathe([(8.4, 1.9), (9.6, 1.6), (9.7, 0)], 20, 'y'), M('#1c1f26', .4)); at(q, -11, 0, 8); return q
+def toast(): q = Q(); pr = [(-8.5, 0), (8.5, 0), (8.6, 11), (9.6, 14), (7.5, 17), (0, 18), (-7.5, 17), (-9.6, 14), (-8.6, 11)]; q.add(prism(pr, 'y', -1.1, 1.1), M('#9a5a22', .9)); q.add(prism([(x * .86, 1.2 + z * .87) for x, z in pr], 'y', -1.2, 1.2), M('#e3b066', .95, 0, 1)); return q
+def orange(): q = Q(); q.add(sphere(1, 36), M('#ff8a12', .45, 0, 1), 180); q.add(lathe([(.97, .12), (1.03, .08), (1.04, 0)], 6, 'z'), M('#3c7a2a', .6)); return q
+def half(): q = Q(); o = sphere(7, 40); [setattr(v.co, 'z', min(v.co.z, 0)) for v in o.data.vertices]; q.add(o, M('#ff8a12', .45), 40); at(q, 0, 0, 6); q.add(lathe([(6.02, 6.9), (6.06, 0)], 40, 'z'), M('#fff0cf', .5)); [q.add(prism([(math.cos(a + e) * R, math.sin(a + e) * R) for R, e in ((.8, .35), (5.9, .08), (6.3, .2), (6.4, .35), (6.3, .5), (5.9, .62))], 'z', 6.05, 6.35), M('#ffa21f', .15)) for a in np.arange(0, 6.2, math.pi / 4.5)]; return q
+def strawberry():
+    q = Q(); q.add(lathe([(0, 0), (.4, 1.6), (2.4, 3.6), (5, 4.7), (7, 4.6), (8.2, 3.2), (8.4, 0)], 26, 'z'), M('#e2182e', .2), 180); r = np.random.default_rng(1)
+    for i in range(70): z = .8 + 6.6 * (i / 70); R = np.interp(z, [0, .4, 2.4, 5, 7, 8.2], [0, 1.6, 3.6, 4.7, 4.6, 3.2]); a = i * 2.4; q.add(sphere(.17, 6, (1, 1, 1.5)), M('#ffd75a', .5)); at(q, math.cos(a) * R, math.sin(a) * R, z)
+    q.P = [p * np.array([1, 1, 1.3], 'f') for p in q.P]
+    for a in np.arange(0, 6.2, .785): q.add(prism([(-.9, 0), (.9, 0), (.5, 2.6), (0, 4), (-.5, 2.6)], 'z', 0, .18), M('#3c9a2e', .6)); c, s = math.cos(a), math.sin(a); p = q.P[-1].copy(); q.P[-1] = np.stack([p[:, 1] * c - p[:, 0] * s, p[:, 1] * s + p[:, 0] * c, p[:, 2] + 11 - p[:, 1] ** 2 * .12], 1).astype('f')
+    q.add(tube([(0, 0, 10.8), (.3, 0, 12.6), (1, 0, 13.8)], [.5, .35, .3], 7), M('#3c9a2e', .6)); return q
+def berry(): q = Q(); q.add(sphere(1.1, 20), M('#3a4fa8', .55), 180); at(q, 0, 0, 1); q.add(torus(.36, .11, 10, 6), M('#232c66', .7)); at(q, 0, 0, 2.05); return q
+def egg(): q = Q(); q.add(rough_ball(11, 4, .30, 1.1, 4, (1, 1, .09)), M('#fffaf0', .25), 180); at(q, 0, 0, .7); q.add(sphere(4, 30, (1, 1, .75)), M('#ffb400', .08), 180); at(q, 1, 0, 1.4); return q
+def jam(): q = Q(); q.add(lathe([(0, 0), (0, 7), (.8, 7.8), (13, 7.8), (15, 6.4), (16, 6.4), (16, 0)], 32, 'z'), M('#8e0f2c', .08), 40); q.add(lathe([(16, 6.9), (19, 6.9), (19.3, 6.5), (19.3, 0)], 32, 'z'), M('#f3d9a0', .5)); q.add(lathe([(3.5, 7.95), (11.5, 7.95)], 32, 'z'), M('#fff6e0', .7)); words('JAM', 4.6, .12, M('#8e0f2c', .5), q, (math.pi / 2, 0, math.pi), (0, 8.0, 7.5)); return q
+def fork(): q = Q(); s = M('#e6ebf0', .1, .95); q.add(tube([(0, -24, 1.0), (0, -14, 1.6), (0, 2, 2.6), (0, 9, 1.4)], [1.5, 1.1, .7, 1.3], 10), s, 180); q.add(subdiv(box((7.4, 5, .7), (0, 11.5, 1.1), .3, 2), 1), s, 180); [q.add(tube([(x, 13, 1.1), (x, 19, 1.0), (x, 25, 2.1)], [.72, .66, .3], 8), s, 180) for x in (-3.1, -1.03, 1.03, 3.1)]; return q
+def sugar():
+    q = Q(); r = np.random.default_rng(5)
+    for i, x in enumerate((-1.5, -.5, .5, 1.5)): q.add(box((.92, .92, .92), (0, 0, 0), .09, 2), M('#fffaf2' if i % 2 else '#f6e2c4', .8, 0, 1)); at(q, x, -.1, .46)
+    for x in (-1.0, 1.0): q.add(box((.9, .9, .9), (0, 0, 0), .09, 2), M('#fffdf8', .8, 0, 1)); at(q, x, -.1, 1.37)
+    return q
+FUR, FUR2, CREAM = np.array([.93, .55, .20]), np.array([.72, .33, .09]), np.array([1., .93, .82])
+def cathead():
+    S = [ball((0, 0, 0), (1.3, 1.08, 1.06), FUR, k=.2), ball((0, .85, -.36), (.56, .42, .38), CREAM, k=.18), ball((0, .3, -.55), (.95, .7, .5), CREAM, k=.2)] + [bone((s * .72, 0, .7), (s * 1.0, .02, 1.52), .46, .07, FUR, .12) for s in (1, -1)]
+    def paint(P, N, C): w = step(.25, .7, np.sin(P[:, 0] * 9 + np.sign(P[:, 0]) * P[:, 2] * 2)) * step(.35, .7, P[:, 2]) * step(1.3, 1.0, P[:, 2]); side = step(.3, .8, np.sin(P[:, 2] * 11)) * step(.85, 1.1, abs(P[:, 0])) * step(.5, .2, P[:, 2]); C = mixc(C, FUR2, np.maximum(w, side) * .9); return mixc(C, (.98, .62, .60), step(.25, .6, N[:, 1]) * step(.95, 1.15, P[:, 2]) * .9)
+    q = Q(); blob(S, (-1.7, -1.4, -1.3), (1.7, 1.5, 1.8), .05, 5000, paint, .85, part=q)
+    for s in (1, -1): q.add(sphere(.33, 24, (1, .6, 1.08)), M('#b8f03c', .05, 0, 0, .05), 180); at(q, s * .52, .84, .18); q.add(sphere(.2, 18, (.75, .5, 1.35)), M('#07070a', .05), 180); at(q, s * .50, .99, .19); q.add(sphere(.06, 8), M('#ffffff', .1, 0, 0, .2)); at(q, s * .50 + .09, 1.09, .33); [q.add(tube([(s * .35, 1.12, -.32 + d * .06), (s * 1.1, 1.05, -.25 + d * .22), (s * 1.75, .8, -.28 + d * .38)], [.016, .012, .004], 4), M('#ffffff', .4)) for d in (-1, 0, 1)]
+    q.add(sphere(.12, 12, (1.3, .7, .9)), M('#e0616e', .3), 180); at(q, 0, 1.26, -.18); q.add(tube([(-.26, 1.12, -.50), (-.12, 1.22, -.53), (0, 1.25, -.42), (.12, 1.22, -.53), (.26, 1.12, -.50)], .025, 5), M('#5a2a1c', .7)); return q
+def catbody():
+    S = [ball((0, -.5, 1.35), (1.5, 1.35, 1.7), FUR, k=.3), ball((0, .15, 2.1), (1.0, .8, 1.0), FUR, k=.3), ball((0, .62, 1.6), (.62, .42, 1.0), CREAM, k=.2)] + [bone((s * .55, .5, 1.5), (s * .55, .85, .3), .42, .34, FUR, .15) for s in (1, -1)] + [ball((s * .55, 1.05, .22), (.42, .52, .26), CREAM, k=.1) for s in (1, -1)] + [ball((s * 1.3, -.2, .7), (.6, 1.0, .75), FUR, k=.2) for s in (1, -1)] + [bone(a, b, .28, .26, FUR, .1) for a, b in zip([(1.2, -1.4, .3), (2.3, -1, .3), (2.7, 0, .3)], [(2.3, -1, .3), (2.7, 0, .3), (2.3, .9, .35)])]
+    def paint(P, N, C): return mixc(C, FUR2, step(.3, .75, np.sin(P[:, 2] * 7 + P[:, 1] * 2)) * step(.45, .8, np.hypot(P[:, 0], P[:, 1] - .9)) * .85 * (C[:, 2] < .5))
+    q = Q(); blob(S, (-2.3, -2.2, -.1), (3.2, 1.8, 3.4), .08, 4200, paint, .9, part=q); return q
+def paw():
+    S = [ball((0, 0, 1.35), (1.75, 1.9, 1.35), CREAM, k=.3)] + [ball((x, 1.45, .95), (.62, .8, .85), CREAM, k=.12) for x in (-1.05, 0, 1.05)] + [bone((0, -.3, 2), (0, -1.5, 7), 1.5, 1.6, FUR, .4), bone((0, -1.5, 7), (0, -8, 24), 1.6, 2.6, FUR, .4)]
+    def paint(P, N, C): return mixc(C, FUR2, step(.3, .7, np.sin(P[:, 2] * 1.5)) * step(3.2, 4.2, P[:, 2]) * .85)
+    q = Q(); blob(S, (-3, -11.5, -.2), (3, 3, 27), .24, 3200, paint, .85, part=q); return q
+def room():
+    # four walls, a bright window, shelves and cupboards, far beyond the table
+    q = Q(); D, H = 760, 560; wall, tile, grout, wood, white = M('#f7c873', .95), M('#7cc6c0', .3), M('#e9f3ee', .7), M('#a8643a', .8, 0, 7), M('#fff6e6', .6); sky = M('#bfe6ff', .3, 0, 0, .34)
+    for k in range(4):
+        R = np.array(Matrix.Rotation(k * math.pi / 2, 3, 'Z')).T.astype('f'); n0 = len(q.P)
+        q.box((-D, D, -60), (D, D + 8, H), wall); q.box((-D, D - 3, -60), (D, D, 130), grout); [q.box((x + 2, D - 6, z + 2), (x + 36, D - 2, z + 36), tile if (int(x / 38) + int(z / 38)) % 3 else white) for x in range(-760, 760, 38) for z in range(-20, 128, 38)]; q.box((-D, D - 14, 130), (D, D, 140), wood); [q.box((x, D - 1.5, 140), (x + 22, D, H), M('#fbd896', .95)) for x in range(-756, 756, 62)]
+        if k in (0, 3): # a window with the morning behind it
+            for cx in ((220,) if k == 0 else (-180,)): q.box((cx - 190, D - 5, 180), (cx + 190, D - 3, 470), sky); [q.box((cx + x - 9, D - 16, 172), (cx + x + 9, D - 2, 478), white) for x in (-190, 0, 190)]; [q.box((cx - 199, D - 16, z - 9), (cx + 199, D - 2, z + 9), white) for z in (180, 325, 470)]; [q.add(prism([(cx + s * 150, 490), (cx + s * 260, 490), (cx + s * 275, 165), (cx + s * 205, 165), (cx + s * 195, 330)], 'y', D - 30, D - 18), M('#e3475a', .9)) for s in (1, -1)]
+            [(q.add(sphere(46, 20, (1.2, .5, 1)), M('#d4553a', .5)), at(q, x, D - 30, 168), [(q.add(sphere(30, 10, (1, .6, 1)), M('#4fa043', .8)), at(q, x + dx, D - 32, 214 + dz)) for dx, dz in ((-24, 0), (22, 6), (0, 26))]) for x in ((-250,) if k == 0 else (250,))]
+        else: # shelves of plates, jars and pans; cupboards above
+            for z in (210, 320): q.box((-430, D - 70, z), (430, D, z + 9), wood)
+            r = np.random.default_rng(k); cs = ['#e3122c', '#1f9bd6', '#ffd21f', '#36a852', '#fff6e6', '#8b5bff']
+            for z in (219, 329):
+                for x in range(-400, 401, 84):
+                    c = M(cs[r.integers(6)], .25); kind = r.integers(3); o = lathe([(0, 24), (4, 27), (58, 27), (62, 20), (70, 20), (71, 0)], 20, 'z') if kind == 0 else lathe([(-6, 0), (-6, 32), (0, 36), (1, 0)], 28, 'y') if kind == 1 else lathe([(0, 20), (34, 34), (38, 34), (30, 0)], 22, 'z'); q.add(o, c, 40); at(q, x, D - 36, z + (36 if kind == 1 else 0))
+            for x in range(-680, 681, 340 // 2): q.box((x - 78, D - 60, 430), (x + 78, D, H), M('#4b9c94', .5)); q.add(sphere(6, 10), M('#ffd98a', .2, .8)); at(q, x + 60, D - 64, 450)
+        for i in range(n0, len(q.P)): q.P[i] = q.P[i] @ R; q.N[i] = q.N[i] @ R
+    q.box((-D, -D, H), (D, D, H + 8), M('#fff2da', .9, 0, 0, .05)); [(q.add(tube([(x, y, 300), (x, y, H)], 2, 6), M('#222', .5) if False else M('#222222', .5)), q.add(lathe([(285, 64), (290, 62), (318, 40), (330, 8), (331, 0)], 28, 'z'), M('#e3122c', .3), 40), at(q, x, y, 0), q.add(sphere(20, 14), M('#fff0c0', .3, 0, 0, .5)), at(q, x, y, 290)) for x, y in ((-260, 120), (260, -160))]; return q
+
 PACKS = {
+    'snack': lambda: dict(cereal=(cereal(), 10), donut=(donut(), 10), loop_0=(loop(), 6), loop_1=(loop('#36c46a'), 6), loop_2=(loop('#ff5a7a'), 6), pancakes=(pancakes(), 10), milk=(milk(), 0), mug_0=(mug(), 10), mug_1=(mug('#ffd21f'), 10), toaster=(toaster(), 8), toast=(toast(), 0), orange=(orange(), 0), half=(half(), 0), strawberry=(strawberry(), 8), berry=(berry(), 6), egg=(egg(), 6), jam=(jam(), 0), fork=(fork(), 8), sugar=(sugar(), 8), cathead=(cathead(), 10), catbody=(catbody(), 10), paw=(paw(), 0), room=(room(), 0)),
     'cove': lambda: dict(hut_0=(hut(1, '#3fb8c4'), 12), hut_1=(hut(2, '#f2a65a'), 12), board=(board('#12182a'), 0), posts=(posts(), 0), crab=(crab(), 10), fern_0=(None, fern(1)), island=(boulder(5, 700), 0)),
     'harvest': lambda: dict(oak_0=oak(1), oak_1=oak(2, 9), barn=(barn(), 14), mill=(mill(), 10), sails=(sails(), 0), bale=(bale(), 8), pumpkin=(pumpkin(False), 8), scarecrow=(scarecrow(), 0), fence=(fence(), 8)),
     'thunder': lambda: dict(flood=(flood(), 0), control=(control(), 8), bus_0=(bus('#ffc21a'), 10), bus_1=(bus('#e3122c'), 10), bus_2=(bus('#1565ff'), 10)),

@@ -1,6 +1,6 @@
 // Takes the track pictures for the menu from the finished build itself. node tools/thumbs.mjs [track ...]   then rebuild
 import { open, hold, run, snap } from '../test/shoot.mjs'; import { execFileSync } from 'child_process'; import fs from 'fs';
-const WHEN = { porto: ['jump', 1.75], cove: ['jump', 1.75], harvest: [30, 7], thunder: ['jump', 1.8], frost: ['jump', 1.95], canyon: [31, 5], neon: [32, 9], temple: [33, 8.2], hollow: [34, 10.5], magma: ['jump', 1.9], orbit: [36, 9] }, want = process.argv.slice(2);
+const WHEN = { porto: ['jump', 1.75], cove: ['jump', 1.75], harvest: [30, 7], thunder: ['jump', 1.8], frost: ['jump', 1.95], canyon: [31, 5], neon: [32, 9], temple: [33, 8.2], hollow: [34, 10.5], magma: ['jump', 1.9], orbit: [36, 9], snack: [37, 8] }, want = process.argv.slice(2);
 const { p, errors, close } = await open({ w: 960, h: 540, settings: { blur: false, slow: false, shake: false } }); await hold(p); await p.click('[data-d=computer]'); fs.mkdirSync('assets/tracks', { recursive: true }); fs.mkdirSync('shots', { recursive: true });
 for (const [t, [how, secs]] of Object.entries(WHEN)) {
   if (want.length && !want.includes(t)) continue; await p.evaluate(async (id) => { const g = window.game; await g.enter(id); g.sawIntro.add(id); g.startRace({ trial: false }); g.race.takeOver(); document.getElementById('ui').style.visibility = 'hidden'; }, t); await hold(p); await run(p, how === 'jump' ? 11 : 3.1 + secs);

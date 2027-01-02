@@ -4,7 +4,7 @@ import { plainLit } from './road.js';
 import { patchSun, shared } from './sun.js';
 import { P } from './sparks.js';
 const B = { sit: 1, heli: 1, ship: 78, cones: 1 }; // who lives where: bird colour, sitting birds, sea life, helicopter, airship height, flags, cones
-const WHO = { porto: { ...B, birds: 1, sea: 1, flags: 1 }, cove: { ...B, birds: 1, sea: 1, flags: 1 }, harvest: { ...B, birds: 0x2a2624 }, thunder: { ...B, sit: 0 }, frost: { heli: 1, ship: 120, cones: 1 }, canyon: { ...B, birds: 0x3a2a22, ship: 110, big: 2.2 }, neon: { ship: 105, cones: 1 }, temple: { ...B, birds: 0xff5a2a, ship: 0 }, hollow: { birds: 0x17121f, big: 0.8 }, magma: { heli: 1 }, orbit: {} };
+const WHO = { porto: { ...B, birds: 1, sea: 1, flags: 1 }, cove: { ...B, birds: 1, sea: 1, flags: 1 }, harvest: { ...B, birds: 0x2a2624 }, thunder: { ...B, sit: 0 }, frost: { heli: 1, ship: 120, cones: 1 }, canyon: { ...B, birds: 0x3a2a22, ship: 110, big: 2.2 }, neon: { ship: 105, cones: 1 }, temple: { ...B, birds: 0xff5a2a, ship: 0 }, hollow: { birds: 0x17121f, big: 0.8 }, magma: { heli: 1 }, orbit: {}, snack: { heli: 1, cones: 1, birds: 0x2c2622, big: 0.45 } };
 const D = new THREE.Object3D(), r = (a) => (Math.random() - 0.5) * 2 * a, UP = new THREE.Vector3(0, 1, 0);
 export class Life {
   constructor(scene, models, track, fx, yachts, amount) { const on = this.on = WHO[track.id] || {}; Object.assign(this, { scene, m: models, t: track, fx, amount, yachts }); this.q = new THREE.Vector3(); this.mid = track.point((track.lip + track.land) / 2, 0); this.birds(); if (on.sea) this.sea(); this.air(); if (on.flags) this.bunting(); this.coneRow(); this.nextLeap = 3; }

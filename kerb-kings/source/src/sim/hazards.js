@@ -1,6 +1,6 @@
 // Things on the road that belong to the place: rolling snowballs, ghosts, jets of fire. Touching one spins you out.
 const KIND = { // r: size of the danger, rate: how fast it crosses, soft: only slows you
-  snowball: { r: 2.1, rate: 0.55 }, tumble: { r: 1.4, rate: 0.9, soft: true }, bale: { r: 1.6, rate: 0.5, soft: true }, boulder: { r: 1.9, rate: 0.6 }, ghost: { r: 1.5, rate: 0.75 }, crab: { r: 1.5, rate: 0.6 }, drone: { r: 1.4, rate: 0.85 }, asteroid: { r: 1.9, rate: 0.45 }, fire: { r: 1.9, jet: true },
+  snowball: { r: 2.1, rate: 0.55 }, tumble: { r: 1.4, rate: 0.9, soft: true }, bale: { r: 1.6, rate: 0.5, soft: true }, boulder: { r: 1.9, rate: 0.6 }, ghost: { r: 1.5, rate: 0.75 }, crab: { r: 1.5, rate: 0.6 }, drone: { r: 1.4, rate: 0.85 }, asteroid: { r: 1.9, rate: 0.45 }, orange: { r: 1.9, rate: 0.6 }, paw: { r: 2.6, jet: true }, fire: { r: 1.9, jet: true },
 };
 export class Hazards {
   constructor(race) { this.race = race; this.list = race.track.hazards.map((h, i) => ({ ...h, ...KIND[h.kind], id: i, d: 0, live: !KIND[h.kind].jet, heat: 0, roll: 0, side: i % 2 ? 1 : -1 })); this.update(0); }

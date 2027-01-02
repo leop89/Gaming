@@ -9,18 +9,19 @@ export function mulberry(a) { return () => { a |= 0; a = a + 0x6d2b79f5 | 0; let
 let shared; export const theTrack = () => (shared ||= new Track());
 
 export class Race {
-  constructor({ player = 'zizi', level = 'normal', seed = 1, solo = false, laps = RACE.laps, demo = false } = {}) {
+  constructor({ player = 'zizi', level = 'normal', seed = 1, solo = false, assist = false, laps = RACE.laps, demo = false } = {}) {
     this.track = theTrack(); this.rnd = mulberry(seed); this.level = level; this.solo = solo; this.laps = laps; this.time = -RACE.countdown; this.events = []; this.over = false; this.demo = demo; this.beat = 4; this.held = 0;
     const others = ROSTER.filter((r) => r.id !== player); for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
     const grid = solo ? [byId[player]] : [...others.slice(0, 5), byId[player], ...others.slice(5)];
     this.cars = grid.map((w, i) => new Car(this.track, w, i, (t, c, d) => this.emit(t, c, d)));
     this.human = demo ? null : this.cars.find((c) => c.who.id === player); this.focus = this.human || this.cars[this.cars.length - 3] || this.cars[0];
+    if (this.human) this.human.assist = assist;
     this.items = new Items(this); this.brains = this.cars.filter((c) => c !== this.human).map((c) => new Brain(this, c, level)); this.order = [...this.cars];
   }
   emit(type, car, data) { this.events.push({ type, car, ...data }); }
   drain() { const e = this.events; this.events = []; return e; }
   ahead(c) { return this.order[this.order.indexOf(c) - 1] || null; }
-  takeOver() { if (this.human && !this.auto) { this.auto = new Brain(this, this.human, 'normal'); this.auto.wait = 99; } } // after the flag the car drives itself
+  takeOver() { if (this.human && !this.auto) { this.human.assist = false; this.human.sens = 1; this.auto = new Brain(this, this.human, 'normal'); this.auto.wait = 99; } } // after the flag the car drives itself
   update(input) {
     const before = this.time; this.time += DT;
     if (this.human && input && !this.auto) Object.assign(this.human.input, input);

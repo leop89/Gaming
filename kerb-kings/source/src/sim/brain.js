@@ -25,11 +25,11 @@ export class Brain {
     const c = this.car, i = c.input, g = c.gripMul, max = CAR.steer * g;
     if (c.drift) {
       this.driftFor += dt; i.steer = clamp((need * c.drift / g - CAR.driftBase) / CAR.driftAdd, -1, 1) * c.drift;
-      if (need * c.drift < 0.34 || this.driftFor > 3.4 || this.jumping()) i.drift = false;
+      if (need * c.drift < 0.36 || this.driftFor > 3.4 || this.jumping()) i.drift = false;
       return;
     }
     i.steer = clamp(need / max, -1, 1); i.drift = false; this.driftFor = 0;
-    if (Math.abs(need) > max * 0.8 && c.v > 24 && !c.air && !this.jumping() && this.race.rnd() < this.skill * 0.12) i.drift = true;
+    if (Math.abs(need) > max * 0.64 && c.v > 24 && !c.air && !this.jumping() && this.race.rnd() < this.skill * 0.12) i.drift = true;
     else if (Math.abs(need) > max * 1.5 && c.v > 30) i.brake = 0.5;
     if (c.air && !c.hopped && c.airTime > 0.2 && !c.trick && this.race.rnd() < this.skill * 0.04) i.drift = true;
   }

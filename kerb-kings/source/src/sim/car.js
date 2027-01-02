@@ -14,7 +14,7 @@ export class Car {
   }
   place(s, d) {
     const p = this.track.point(s, d);
-    Object.assign(this, { x: p.x, z: p.z, y: p.y, s: this.track.mod(s), d, yaw: this.track.yaw(s), v: 0, vy: 0, px: 0, pz: 0, air: false, drift: 0, charge: 0, slide: 0, steer: 0, boost: 0, boostPow: 0, spin: 0, safe: 0, airbag: 0, comet: 0, draft: 0, rescue: 0, level: 0, pressed: false, slopeV: 0, rough: false });
+    Object.assign(this, { x: p.x, z: p.z, y: p.y, s: this.track.mod(s), d, yaw: this.track.yaw(s), v: 0, vy: 0, px: 0, pz: 0, air: false, drift: 0, charge: 0, slide: 0, steer: 0, rate: 0, boost: 0, boostPow: 0, spin: 0, safe: 0, airbag: 0, comet: 0, draft: 0, rescue: 0, level: 0, pressed: false, slopeV: 0, rough: false });
   }
   get hx() { return Math.sin(this.yaw); }
   get hz() { return Math.cos(this.yaw); }
@@ -34,8 +34,13 @@ export class Car {
     for (const k of ['safe', 'airbag', 'spin', 'boost', 'comet']) this[k] = Math.max(0, this[k] - dt);
     if (this.rescue > 0) return this.doRescue(dt);
     const i = this.spin > 0 ? blank() : this.input;
-    this.steer += clamp(i.steer - this.steer, -dt * 7, dt * 7);
+    this.turnWheel(i.steer, dt);
     this.doDrift(i, dt); this.doSpeed(i, dt); this.doTurn(dt); this.move(dt); this.doHeight(dt); this.doWalls();
+  }
+  // Light taps make small corrections, holding gives full lock, and changing direction starts from the middle at once.
+  turnWheel(want, dt) {
+    if (want * this.steer < 0) this.steer *= 0.35;
+    const rate = Math.abs(want) < Math.abs(this.steer) ? CAR.back : Math.abs(this.steer) < 0.55 ? CAR.first : CAR.rest; this.steer += clamp(want - this.steer, -rate * dt, rate * dt);
   }
   doRescue(dt) {
     this.rescue -= dt;
@@ -69,17 +74,23 @@ export class Car {
     else if (i.throttle > 0) { const f = 1 - Math.max(0, this.v) / (top + 0.01); if (f > 0) this.v += CAR.accel * this.accMul * i.throttle * Math.min(1, 0.16 + f * 1.25) * dt; }
     else this.v -= Math.sign(this.v) * Math.min(Math.abs(this.v), CAR.drag * dt);
     if (this.v > top) this.v = Math.max(top, this.v - (this.rough ? 34 : 15) * dt);
-    if (Math.abs(this.steer) > 0.6 && !this.drift && !powered && this.v > 30) this.v -= 4.5 * dt / this.gripMul;
+    if (Math.abs(this.steer) > 0.6 && !this.drift && !powered && this.v > 30) this.v -= 1.5 * dt / this.gripMul;
   }
   turnRate() {
     const v = Math.abs(this.v), grip = this.gripMul;
-    if (this.drift) return this.drift * (CAR.driftBase + CAR.driftAdd * this.steer * this.drift) * grip * Math.min(1, v / 26);
+    if (this.drift) return this.drift * Math.max(0.05, CAR.driftBase + CAR.driftAdd * this.steer * this.drift) * (this.sens || 1) * grip * Math.min(1, v / 26);
     const t = clamp((v - 10) / 26, 0, 1);
-    return this.steer * (CAR.steerLow + (CAR.steer - CAR.steerLow) * t) * grip * Math.min(1, v / 8) * (this.v < 0 ? -1 : 1);
+    return this.steer * (this.sens || 1) * (CAR.steerLow + (CAR.steer - CAR.steerLow) * t) * grip * Math.min(1, v / 8) * (this.v < 0 ? -1 : 1);
+  }
+  // Steering help follows part of the bend for you and straightens the car when the wheel is let go. It never fights your steering.
+  helping() {
+    if (!this.assist || this.drift || this.spin > 0 || this.v < 10) return 0;
+    const t = this.track, bend = t.get('curve', this.s + this.v * 0.12) * this.v, tx = t.get('tx', this.s + 4), tz = t.get('tz', this.s + 4), off = Math.atan2(this.hx * tz - this.hz * tx, this.hx * tx + this.hz * tz); if (Math.abs(off) > 1) return 0;
+    const against = bend * this.input.steer < 0 ? 0 : 1, free = 1 - Math.min(1, Math.abs(this.input.steer) * 1.6); return bend * CAR.helpGrip * against * (0.35 + 0.65 * free) + clamp(off * CAR.help, -0.5, 0.5) * free;
   }
   doTurn(dt) {
-    const r = this.turnRate() * (this.air && !this.hopped ? 0.35 : 1);
-    this.yaw -= r * dt; this.rate = r;
+    const r = (this.turnRate() + this.helping()) * (this.air && !this.hopped ? 0.35 : 1);
+    this.rate += (r - this.rate) * (1 - Math.exp(-dt * CAR.settle)); if (Math.abs(this.v) < 1) this.rate = r; this.yaw -= this.rate * dt;
     const want = this.drift ? this.drift * (0.42 + 0.16 * this.steer * this.drift) : clamp(r * 0.07, -0.12, 0.12);
     this.slide += (want - this.slide) * Math.min(1, dt * 8);
   }
@@ -118,8 +129,8 @@ export class Car {
     this.x -= nx * over; this.z -= nz * over; this.d -= side * over;
     const into = (this.hx * nx + this.hz * nz) * this.v + this.px * nx + this.pz * nz; if (into < 0.5) return;
     const along = Math.sign(this.hx * tx + this.hz * tz) || 1, ty = Math.atan2(tx * along, tz * along), diff = Math.atan2(Math.sin(ty - this.yaw), Math.cos(ty - this.yaw));
-    this.yaw += diff * (into > 8 ? 0.55 : 0.2); this.v *= 1 - Math.min(0.42, into * 0.014);
-    const k = Math.min(9, 1.5 + into * 0.35); this.px = -nx * k; this.pz = -nz * k;
+    this.yaw += diff * (into > 8 ? 0.4 : 0.12); this.rate *= 0.5; this.v *= 1 - Math.min(0.34, Math.max(0, into - 2) * 0.013); // brushing a wall slides along it; only real hits cost speed
+    const k = Math.min(8, into * 0.42); this.px = -nx * k; this.pz = -nz * k;
     if (into > 12) this.endDrift(false);
     if (into > 2.5) this.emit('wall', this, { into, nx, nz });
   }

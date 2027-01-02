@@ -10,7 +10,7 @@ const ROWS = [
   ['level', 'Difficulty', 'How fast and how mean the other drivers are', Object.entries(LEVELS).map(([k, v]) => [k, v.label])], ['laps', 'Race length', 'A lap takes about half a minute', [[3, '3 laps'], [5, '5 laps']]],
   ['quality', 'Picture quality', 'Lower it if the game stutters. It reloads the track', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]], ['fps', 'Frame rate', 'A limit saves battery and keeps laptops cool', [[30, '30'], [60, '60'], [0, 'No limit']]],
   ['fov', 'Field of view', 'How wide the camera sees', 55, 85, 1], ['steer', 'Steering strength', 'Lower is gentler, higher is sharper', 0.5, 1.5, 0.1], ['music', 'Music volume', '', 0, 1, 0.05], ['sound', 'Sound volume', 'Engines, hits and the crowd', 0, 1, 0.05],
-  ['slow', 'Slow motion on the big jump', 'A short dramatic moment in the air', 'yn'], ['shake', 'Camera shake', 'Turn off if it bothers you', 'yn'], ['blur', 'Speed blur', 'Blurs the edges when you go fast', 'yn'], ['counter', 'Show frame rate', 'A small number at the top', 'yn'],
+  ['help', 'Steering help', 'Follows bends a little and straightens the car when you let go', 'yn'], ['slow', 'Slow motion on the big jump', 'A short dramatic moment in the air', 'yn'], ['shake', 'Camera shake', 'Turn off if it bothers you', 'yn'], ['blur', 'Speed blur', 'Blurs the edges when you go fast', 'yn'], ['counter', 'Show frame rate', 'A small number at the top', 'yn'],
 ];
 export class Menus {
   constructor(root, game) { this.root = root; this.g = game; this.page = null; this.back = null; root.addEventListener('pointerover', (e) => { if (e.target.closest('button') && e.pointerType === 'mouse') game.sound.play('hover'); }); }

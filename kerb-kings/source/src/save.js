@@ -1,6 +1,6 @@
 // Settings and records, kept in this browser only.
 const KEY = 'kerb-kings-1';
-export const DEFAULTS = { level: 'easy', laps: 3, quality: 'high', fps: 0, fov: 66, steer: 1, music: 0.55, sound: 0.8, slow: true, shake: true, blur: true, counter: false, device: '' };
+export const DEFAULTS = { level: 'easy', laps: 3, quality: 'high', fps: 0, fov: 66, steer: 1, help: true, music: 0.55, sound: 0.8, slow: true, shake: true, blur: true, counter: false, device: '' };
 const LIMITS = { level: ['easy', 'normal', 'hard'], laps: [3, 5], quality: ['low', 'medium', 'high'], fps: [0, 60, 30], device: ['', 'computer', 'phone'] }, RANGES = { fov: [55, 85], steer: [0.5, 1.5], music: [0, 1], sound: [0, 1] };
 // Anything odd in storage is ignored, one value at a time.
 export function clean(raw) {

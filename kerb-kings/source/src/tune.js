@@ -3,11 +3,13 @@ export const DT = 1 / 60;
 export const RACERS = 8;
 export const CAR = {
   top: 40, accel: 19, brake: 46, reverse: 9, drag: 7,       // metres and seconds
-  steer: 1.12, steerLow: 2.1, driftBase: 0.98, driftAdd: 0.66,
+  steer: 1.45, steerLow: 2.3, driftBase: 0.85, driftAdd: 1.05,
+  first: 11, rest: 2.6, back: 15, settle: 26, // steering: quick first bite, slower to full lock, quick to centre, how fast the car answers
+  help: 2.6, helpGrip: 0.7,                 // steering help: straightens the car and eases it into bends
   offroad: 0.52, kerb: 0.97, radius: 1.22, gravity: 24, bolt: 0.32, maxBolts: 10,
 };
 export const BOOST = { top: 56, accel: 70, pad: 1.05, leap: 1.5, start: 1.2, draft: 0.9, trick: 0.8, nitro: 1.5 };
-export const DRIFT = { levels: [0.8, 1.75, 2.9], boosts: [0.55, 1.0, 1.7], minSpeed: 15, hop: 3.4 };
+export const DRIFT = { levels: [0.8, 1.75, 2.9], boosts: [0.55, 1.0, 1.7], minSpeed: 15, hop: 2.1 };
 export const HIT = { spin: 1.15, safe: 2.2, keep: 0.25, bolts: 3, rescue: 2.2 };
 export const ITEM = {
   roll: 1.1, boxBack: 2.2, tyreSpeed: 66, tyreLife: 7, tyreBounces: 5, hornetSpeed: 62, hornetLife: 12,

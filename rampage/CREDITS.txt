@@ -3,7 +3,7 @@ RAMPAGE // 5TH AVENUE
 
 HOW TO PLAY
 Double-click index.html (Chrome or Edge recommended). Keep these files together:
-index.html, style.css, game.js, assets.js, assets_world.js, assets_fps.js and assets_tex.js.
+index.html, style.css, game.js, assets.js, assets_world.js, assets_people.js, assets_fps.js and assets_tex.js.
 
 Walk 5th Avenue in Manhattan at your own pace.
 W A S D move | Mouse aim | Left click fire | Right click aim down sights
@@ -31,8 +31,9 @@ Chimpanzee: "Male Chimpanzee Hairless: Rigged, Animated" by Animal Animator (@an
   https://sketchfab.com/3d-models/male-chimpanzee-hairless-rigged-animated-c53e8ca04bb54d5e8649d95b437e2ca3
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). More by the author: https://animalanimator.com
   (Simplified for real-time use; lab collar added in-game.)
-Citizens: Mixamo (Adobe) character "Leonard" with Mixamo animations (idle, walk, run,
-  terrified, hit, death; royalty-free). Clothes re-dyed as ao ba ba shirts and rolled trousers.
+Citizens: 14 people from the Microsoft Rocketbox Avatar Library (MIT licence, (c) Microsoft Corporation),
+  https://github.com/microsoft/Microsoft-Rocketbox - simplified, one picture each, put on the game's skeleton.
+  Movement: Mixamo (Adobe) animations (idle, walk, run, terrified, hit, death; royalty-free).
 
 Silverback gorilla: "Gorilla" by voltairevillela (original by T Reey and Planeta-Elefante)
   https://sketchfab.com/3d-models/67818ed7370d49a1841fd10e527216ba - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); re-textured, animations slowed.
@@ -83,15 +84,12 @@ Weapons:
   https://sketchfab.com/3d-models/5243ac034391491f9a47f797ea212afe - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 - Ammo boxes, medkits and other pickups: Quaternius (quaternius.com), CC0.
 
-Poly Haven (polyhaven.com), CC0: "Modern Buildings 2" HDRI sky; "Asphalt 04", "Square Concrete Pavers",
+The sky was computed for this game (tools/sky.py).
+Poly Haven (polyhaven.com), CC0: "Asphalt 04", "Square Concrete Pavers",
   "Brown Brick 02", "White Sandstone Bricks", "Rectangular Facade Tiles", "Red Brick 03", "Dark Brick Wall",
   "Yellow Bricks", "Large Sandstone Blocks", "Granite Tile", "Concrete Tile Facade", "Precast Concrete Wall",
   "Painted Brick", "White Sandstone Blocks 02" textures (the windows, rooms behind them, shop interiors,
   cornices, water tanks and skyscrapers are generated in the game).
-Poly Haven (polyhaven.com), CC0 photo-scanned street props: "Exterior Aircon Unit", "Fire Hydrant",
-  "Metal Trash Can", "Trashbag", "Cardboard Box 01", "Plastic Crate 01", "Planter Box 01", "Utility Box 01",
-  "Utility Box 02", "Wet Floor Sign 01", "Water Manhole Cover", "Concrete Road Barrier 02", "Street Rat";
-  2K versions of the street textures above stream in on HIGH graphics.
 
 City and citizen sounds (Wikimedia Commons; trimmed, levelled, looped):
 - "Sunday in the city street noise1" by cori - public domain (street ambience)
@@ -106,9 +104,35 @@ Sounds (Wikimedia Commons):
   Machanda Z, Zuberbuhler K, Slocombe K, CC BY 2.5
 - Chimpanzee drumming (Scientific Reports srep11320, file S2) - Dufour V, Poulin N, Cure C, Sterck E, CC BY 4.0
   (Trimmed and filtered for the game; the modified sound files are shared under the same licences.)
-- Kenney (kenney.nl), CC0: weapon-switch sound from the FPS Starter Kit.
-- Gunshots, traffic, horns, sirens and music are synthesised in the game.
+- Guns, reloads, shell casings, bullet hits, footsteps, punches, explosions, pickups, voices and menu sounds: CC0 (public domain)
+  recordings by Kenney (kenney.nl), OpenGameArt.org and Freesound contributors, collected in the npm package
+  "game-sound-effects"; trimmed, layered and levelled for this game.
+- Music (three layers that follow the danger) was made for this game.
 
 Built with three.js (MIT License).
 
 The jungle version (Primate Outbreak, Kinabalu research lab) is saved in backup-v14.
+
+
+MIT License, Microsoft Rocketbox Avatar Library
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

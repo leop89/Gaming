@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#07080a">
 <title>RAMPAGE — 5th Avenue</title>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div id="pwGate"><form id="pwForm" autocomplete="off">
@@ -32,13 +34,12 @@
 
 <!-- HUD -->
 <div id="hud" style="visibility:hidden">
-  <div id="msg"></div>
+  <div id="topStack"><div id="goal"></div>
+    <div id="boss"><div class="bossName">SUBJECT ZERO</div><div class="bossBar"><div id="bossFill"></div></div></div>
+    <div id="citAlert"></div><div id="msg"></div></div>
   <div id="objective" style="display:none"></div>
-  <div id="goal"></div>
-  <div id="citAlert"></div>
-    <div id="waveBanner"></div>
+  <div id="waveBanner"></div>
   <div id="pops"></div>
-  <div id="boss"><div class="bossName">☣ SUBJECT ZERO</div><div class="bossBar"><div id="bossFill"></div></div></div>
   <div id="target"></div>
   <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
   <div id="hitmark">✕</div>
@@ -69,11 +70,20 @@
   <div id="flash"></div>
 </div>
 
+<!-- PHONE CONTROLS -->
+<div id="touchPad">
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <button id="tPause" aria-label="Pause"><i class="pz"></i></button>
+  <button id="tFire" aria-label="Fire">FIRE</button><button id="tAim" aria-label="Aim">AIM</button><button id="tJump" aria-label="Jump">JUMP</button>
+  <button id="tReload" aria-label="Reload">RELOAD</button><button id="tNade" aria-label="Grenade">GRENADE</button><button id="tSwap" aria-label="Next weapon">GUN</button><button id="tCrouch" aria-label="Crouch">DUCK</button>
+</div>
+<div id="turnPhone"><div class="phone"></div><b>TURN YOUR PHONE SIDEWAYS</b></div>
+
 <!-- START -->
 <div id="startScreen" class="overlay menu">
   <div class="menuCol">
     <div class="logo">RAM<span>PAGE</span></div>
-    <div class="logoSub">THE PRIMATES ARE LOOSE <em>// 5TH AVENUE</em></div>
+    <div class="logoSub">THE PRIMATES ARE LOOSE</div>
     <div class="menuList">
       <button id="startBtn" disabled>START MISSION</button>
       <button id="settingsBtn" class="ghost">OPTIONS</button>
@@ -89,12 +99,14 @@
     <p>The lab's test primates have broken out into Midtown: quick macaque packs, vicious baboons, chimps, and silverback gorillas that hit like a truck. Make your way down 5th Avenue: they're coming in waves, stronger every round, at you and at the citizens crowding the street. Watch for their BASH and STOMP attacks.</p>
     <p class="goalLine">OBJECTIVE: reach the target score. Kills, combos, distance and keeping citizens alive all count.</p>
     <h3>CONTROLS</h3>
-    <div class="keys">
-      <span><b>W A S D</b> move</span><span><b>Space</b> jump a STOMP</span>
-      <span><b>Mouse</b> aim · <b>LMB</b> fire</span><span><b>RMB</b> aim down sights</span>
-      <span><b>Shift</b> sprint · <b>Space</b> jump</span><span><b>C</b> crouch · <b>R</b> reload</span>
-      <span><b>G</b> grenade · <b>1-4</b> weapons</span><span><b>P</b> pause · <b>M</b> mute · <b>Q</b> graphics</span>
+    <div class="keys pc">
+      <span><b>W A S D</b> move</span><span><b>Shift</b> sprint</span>
+      <span><b>Mouse</b> aim and fire</span><span><b>Right button</b> sights</span>
+      <span><b>Space</b> jump (over stomps)</span><span><b>C</b> crouch</span>
+      <span><b>R</b> reload</span><span><b>G</b> grenade</span>
+      <span><b>1-4</b> or wheel: weapons</span><span><b>P</b> pause, <b>M</b> mute</span>
     </div>
+    <div class="keys phone"><span><b>Left thumb</b> move (push far to run)</span><span><b>Right thumb</b> look around</span><span><b>FIRE</b> hold, and slide to aim</span><span><b>JUMP</b> over stomps</span><span><b>AIM</b> sights, <b>GUN</b> next weapon, <b>DUCK</b> crouch</span></div>
   </div>
 </div>
 
@@ -104,62 +116,74 @@
     <p>Built with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT).</p>
     <h3>Characters</h3>
     <p>Chimpanzee: <a href="https://sketchfab.com/3d-models/male-chimpanzee-hairless-rigged-animated-c53e8ca04bb54d5e8649d95b437e2ca3" target="_blank" rel="noopener">"Male Chimpanzee Hairless: Rigged, Animated"</a> by Animal Animator, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Simplified; lab collar added.</p>
-    <p>Citizens: Mixamo (Adobe) character "Leonard" with Mixamo animations (royalty-free). Re-dyed ao ba ba shirts and rolled trousers added in-game.</p>
+    <p>Citizens: 14 people from the Microsoft Rocketbox Avatar Library, <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">github.com/microsoft/Microsoft-Rocketbox</a> (MIT licence), simplified for the game. Movement: Mixamo (Adobe) animations, royalty-free.</p>
     <h3>New York street</h3>
     <p>Yellow taxi: <a href="https://sketchfab.com/3d-models/afd41a5c55ee44e6a7ecc589290c8b43" target="_blank" rel="noopener">"New York Taxi"</a> by SidewalkNZ · Parked cars: <a href="https://sketchfab.com/3d-models/aeb2699532b4402e8b75ec8888b800b9" target="_blank" rel="noopener">"Low-Poly Sedan car"</a> by scailman · Traffic signals: <a href="https://sketchfab.com/3d-models/bad8aa4988474919be8f48920dde7e3d" target="_blank" rel="noopener">"NYC 80's Traffic Light"</a> by evgenymur · Fire hydrants: <a href="https://sketchfab.com/3d-models/f021bbb7c5f14cee9f102109c78cb563" target="_blank" rel="noopener">"NYC Fire Hydrant"</a> by eseftel · Subway entrances: <a href="https://sketchfab.com/3d-models/9bf519fd97ec4685a5d171442494c2a6" target="_blank" rel="noopener">"Subway Entrance V2"</a> by johhny_3D (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
-    <p><a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0): "Modern Buildings 2" sky; Asphalt 04, Square Concrete Pavers, Brown Brick 02, White Sandstone Bricks and Rectangular Facade Tiles textures. Skyscrapers, windows and storefronts are generated in the game.</p>
+    <p><a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0): Asphalt 04, Square Concrete Pavers, Brown Brick 02, White Sandstone Bricks and Rectangular Facade Tiles textures. Skyscrapers, windows and storefronts are generated in the game.</p>
     <h3>Weapons</h3>
     <p>First-person arms + rifle (animated): <a href="https://sketchfab.com/3d-models/5f2d0ed780a94724b36ab505f7564057" target="_blank" rel="noopener">"Animated FPS hands (rifle animation pack)"</a> by ccransh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (includes arms "FP Arms" by bumstrum, rifle "Adaptive Combat Rifle" by doomsentinel).</p>
     <p>First-person arms + pistol (animated): <a href="https://sketchfab.com/3d-models/0d7a343dcb6f401197a73c91aee93f6d" target="_blank" rel="noopener">"FPS pistol animations"</a> by ccransh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (includes arms by bumstrum, pistol "Springfield Armory XD Mod.2" by raimeiyonke; pistol recoloured).</p>
     <p>First-person arms + shotgun (animated): <a href="https://sketchfab.com/3d-models/e68ef617fe8a48cca8610d016ffd5881" target="_blank" rel="noopener">"FPS Arms remington (shotgun)"</a> by ccransh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (includes arms by bumstrum, Remington 870 by tris09).</p>
     <p>Shotgun pickup: <a href="https://sketchfab.com/3d-models/26e37df4c38c4e8a9da8adeb4b66bff6" target="_blank" rel="noopener">"Remington 870 (PBR|GR)"</a> by tris.blend, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Rocket launcher: <a href="https://sketchfab.com/3d-models/5243ac034391491f9a47f797ea212afe" target="_blank" rel="noopener">"Low-Poly RPG-7"</a> by TastyTony, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Pickups: <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a> (CC0). Weapon-switch sound: <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
-    <h3>Sounds (Wikimedia Commons; trimmed and filtered)</h3>
-    <p><a href="https://commons.wikimedia.org/wiki/File:Pant-hoot_call_made_by_a_male_chimpanzee.ogg" target="_blank" rel="noopener">Chimpanzee pant-hoot</a>: Pawel Fedurek et al., <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · chimpanzee alarm calls (PLOS ONE, doi:10.1371/journal.pone.0076674): Schel, Townsend, Machanda, Zuberbühler &amp; Slocombe, <a href="https://creativecommons.org/licenses/by/2.5/" target="_blank" rel="noopener">CC BY 2.5</a> · chimpanzee drumming (Scientific Reports srep11320): Dufour, Poulin, Curé &amp; Sterck, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Gunshots, traffic, horns, sirens and music are synthesised in the game.</p>
+    <h3>Sounds (trimmed, layered and levelled)</h3>
+    <p><a href="https://commons.wikimedia.org/wiki/File:Pant-hoot_call_made_by_a_male_chimpanzee.ogg" target="_blank" rel="noopener">Chimpanzee pant-hoot</a>: Pawel Fedurek et al., <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · chimpanzee alarm calls (PLOS ONE, doi:10.1371/journal.pone.0076674): Schel, Townsend, Machanda, Zuberbühler &amp; Slocombe, <a href="https://creativecommons.org/licenses/by/2.5/" target="_blank" rel="noopener">CC BY 2.5</a> · chimpanzee drumming (Scientific Reports srep11320): Dufour, Poulin, Curé &amp; Sterck, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. City street by cori, police siren by lezer and the Wilhelm scream by Sheb Wooley (public domain / CC0) · car horn by 15HPanska_Ruttner_Jan and male grunts by stilgar (Wikimedia Commons). Guns, reloads, casings, hits, steps, blasts and menu sounds: CC0 recordings by <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, OpenGameArt and Freesound contributors. Music and sky made for this game.</p>
   </div>
   <button id="creditsBack">BACK</button>
 </div>
 
-<div id="pauseScreen" class="overlay dim hidden">
-  <div class="logo small">PAUSED</div>
-  <button id="resumeBtn">RESUME</button>
-  <button id="pauseSettingsBtn" class="ghost">OPTIONS</button>
-  <p class="hint">Resume captures the mouse again. Press Esc to free it.</p>
+<div id="pauseScreen" class="overlay menu hidden">
+  <div class="menuCol">
+    <div class="logo small">PAUSED</div>
+    <div class="menuList">
+      <button id="resumeBtn" class="main">RESUME</button>
+      <button id="pauseSettingsBtn">OPTIONS</button>
+      <button id="restartBtn">START OVER</button>
+      <button id="quitBtn">MAIN MENU</button>
+    </div>
+  </div>
 </div>
 
 <div id="settingsScreen" class="overlay dim hidden">
-  <h2 class="setTitle">SETTINGS</h2>
+  <h2 class="setTitle">OPTIONS</h2>
   <div class="settings">
     <div class="srow"><span>Difficulty</span><div class="seg" id="setDiff"><button>RECRUIT</button><button>SOLDIER</button><button>VETERAN</button></div></div>
-    <p class="shelp">Recruit: chimps hit softer, run slower, throw wider and notice you slower. Veteran: the opposite.</p>
+    <p class="shelp" id="diffHelp"></p>
     <div class="srow"><span>Graphics</span><div class="seg" id="setQual"><button>LOW</button><button>MEDIUM</button><button>HIGH</button></div></div>
-    <div class="srow"><span>Mouse sensitivity</span><input type="range" id="setSens" min="0.2" max="3" step="0.1"><b id="setSensV"></b></div>
-    <div class="srow"><span>Invert mouse Y</span><label class="chk"><input type="checkbox" id="setInvert"><i></i></label><b></b></div>
-    <div class="srow"><span>Field of view</span><input type="range" id="setFov" min="60" max="100" step="1"><b id="setFovV"></b></div>
-    <div class="srow"><span>Master volume</span><input type="range" id="setMaster" min="0" max="1" step="0.05"><b id="setMasterV"></b></div>
-    <div class="srow"><span>Music</span><input type="range" id="setMusic" min="0" max="1" step="0.05"><b id="setMusicV"></b></div>
-    <div class="srow"><span>Sound effects</span><input type="range" id="setSfx" min="0" max="1" step="0.05"><b id="setSfxV"></b></div>
+    <div class="srow"><span>Frame rate</span><div class="seg" id="setFps"><button>FASTEST</button><button>60</button><button>30</button></div></div>
+    <div class="srow"><span>Field of view</span><input type="range" id="setFov" aria-label="Field of view" min="60" max="100" step="1"><b id="setFovV"></b></div>
+    <div class="srow"><span>Look speed</span><input type="range" id="setSens" aria-label="Look speed" min="0.2" max="3" step="0.1"><b id="setSensV"></b></div>
+    <div class="srow"><span>Flip up and down</span><label class="chk"><input type="checkbox" id="setInvert" aria-label="Flip up and down"><i></i></label><b></b></div>
+    <div class="srow"><span>Master volume</span><input type="range" id="setMaster" aria-label="Master volume" min="0" max="1" step="0.05"><b id="setMasterV"></b></div>
+    <div class="srow"><span>Music</span><input type="range" id="setMusic" aria-label="Music volume" min="0" max="1" step="0.05"><b id="setMusicV"></b></div>
+    <div class="srow"><span>Sound effects</span><input type="range" id="setSfx" aria-label="Sound effects volume" min="0" max="1" step="0.05"><b id="setSfxV"></b></div>
+    <div class="srow"><span>Show frame rate</span><label class="chk"><input type="checkbox" id="setShowFps" aria-label="Show frame rate"><i></i></label><b></b></div>
   </div>
-  <button id="settingsBack">BACK</button>
+  <div class="btnRow"><button id="settingsBack">BACK</button><button id="resetBtn" class="ghost">RESET TO DEFAULTS</button></div>
 </div>
 
 <div id="gameOverScreen" class="overlay dim hidden">
-  <div class="logo small fail">MISSION FAILED</div><div class="logoSub">K.I.A. ON 5TH AVENUE</div>
+  <div class="logo small fail">MISSION FAILED</div><div class="logoSub">THE APES HOLD 5TH AVENUE</div>
   <p id="finalScore"></p>
-  <button id="retryBtn">REDEPLOY</button>
+  <div class="btnRow"><button id="retryBtn">PLAY AGAIN</button><button id="overMenuBtn" class="ghost">MAIN MENU</button></div>
 </div>
 
 <div id="winScreen" class="overlay dim hidden">
   <div class="logo small win">MISSION COMPLETE</div><div class="logoSub">TARGET SCORE REACHED</div>
   <p id="winScore"></p>
   <p class="hint">5th Avenue is clear. Good work, soldier.</p>
-  <button id="playAgainBtn">PLAY AGAIN</button>
+  <div class="btnRow"><button id="playAgainBtn">PLAY AGAIN</button><button id="winMenuBtn" class="ghost">MAIN MENU</button></div>
+</div>
+
+<div id="askBox" class="overlay hidden" role="alertdialog" aria-labelledby="askTitle">
+  <div class="askCard"><h3 id="askTitle"></h3><p id="askText"></p><div class="btnRow"><button id="askNo">CANCEL</button><button id="askYes" class="ghost"></button></div></div>
 </div>
 
 <script src="assets.js?v=24"></script>
-<script src="assets_world.js?v=24"></script>
+<script src="assets_world.js?v=26"></script>
+<script src="assets_people.js?v=26"></script>
 <script src="assets_fps.js?v=24"></script>
-<script src="assets_tex.js?v=24"></script>
+<script src="assets_tex.js?v=26"></script>
 <script>window.ASSET_V = 24;</script>
-<script src="game.js?v=25"></script>
+<script src="game.js?v=26"></script>
 </body>
 </html>

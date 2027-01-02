@@ -248,8 +248,8 @@ def cereal():
     q.box((-W_ - .5, -L, H), (W_ + .5, L, H + .5), R); q.box((-W_, -L, H - .1), (W_, L, H), C)
     for e in (1, -1):
         for s in (1, -1): q.add(prism([(s * W_, e * L), (s * (W_ + 9), e * (L + 5)), (s * (W_ + 9), e * (L + 5.4)), (s * W_, e * (L + .5))], 'z', -1, H), C)
-        q.add(prism([(e * L, H), (e * (L + 5), H + 10), (e * (L + 5.5), H + 10), (e * (L + .5), H)], 'x', -W_, W_), Y); words("KERB-O'S", 7.4, .15, R, q, (math.pi / 2 - e * 0 , 0, math.pi if e > 0 else 0), (0, e * (L + 3.1), H + 5.4)); q.P[-1][:, 1] += e * (q.P[-1][:, 2] - H - 5.4) * .5
-    for s in (1, -1): words("KERB-O'S", 9, .15, Y, q, (math.pi / 2, 0, s * math.pi / 2), (s * (W_ + .6), 0, 9)); [(q.add(torus(2.0, .8, 24, 10, 'z'), M(c, .8)), rotx(q, s, W_, y)) for y, c in ((-16, '#ffb02e'), (16, '#36c46a'))]
+        q.add(prism([(e * L, H), (e * (L + 5), H + 10), (e * (L + 5.5), H + 10), (e * (L + .5), H)], 'x', -W_, W_), Y); words("KURB-O'S", 7.4, .15, R, q, (math.pi / 2 - e * 0 , 0, math.pi if e > 0 else 0), (0, e * (L + 3.1), H + 5.4)); q.P[-1][:, 1] += e * (q.P[-1][:, 2] - H - 5.4) * .5
+    for s in (1, -1): words("KURB-O'S", 9, .15, Y, q, (math.pi / 2, 0, s * math.pi / 2), (s * (W_ + .6), 0, 9)); [(q.add(torus(2.0, .8, 24, 10, 'z'), M(c, .8)), rotx(q, s, W_, y)) for y, c in ((-16, '#ffb02e'), (16, '#36c46a'))]
     return q
 def rotx(q, s, w, y): p = q.P[-1].copy(); n = q.N[-1].copy(); q.P[-1] = np.stack([p[:, 2] * s + s * (w + .9), p[:, 0] * s + y, p[:, 1] + 7], 1).astype('f'); q.N[-1] = np.stack([n[:, 2] * s, n[:, 0] * s, n[:, 1]], 1).astype('f')
 def donut():

@@ -5,7 +5,7 @@ Browser games, playable at https://leop89.github.io/Gaming/
 - **RAMPAGE // 5th Avenue** - `rampage/` (credits in `rampage/CREDITS.txt`)
 - **Beast Wars** - `beast-wars/` (credits in `beast-wars/CREDITS.txt`, code and tests in `beast-wars/source/`)
 - **MECHA KAIJU** - `mecha-kaiju/` (credits in `mecha-kaiju/CREDITS.txt`, code, tests and Blender scripts in `mecha-kaiju/source/`)
-- **KERB KINGS** - `kerb-kings/` (credits in `kerb-kings/CREDITS.txt`, code, tests and Blender scripts in `kerb-kings/source/`)
+- **KURB KINGS** - `kerb-kings/` (credits in `kerb-kings/CREDITS.txt`, code, tests and Blender scripts in `kerb-kings/source/`)
 
 Windows games, played over a stream with a password:
 

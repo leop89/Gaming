@@ -5,7 +5,7 @@ import { clock, medal } from '../save.js';
 import { LEVELS_LIST, levelById } from '../sim/levels.js';
 import { ICON, ITEM_NAME, ITEM_TIP } from './icons.js';
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
-const WORDS = { high: 'High', medium: 'Medium', low: 'Low' }, MARK = '<h1 class="mark">KERB<span>KINGS</span></h1><div class="kerb"></div>';
+const WORDS = { high: 'High', medium: 'Medium', low: 'Low' }, MARK = '<h1 class="mark">KURB<span>KINGS</span></h1><div class="kerb"></div>';
 export const place = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 10 > 3 || (n > 10 && n < 14) ? 0 : n % 10]}`;
 const ROWS = [
   ['level', 'Difficulty', 'How fast and how mean the other drivers are', Object.entries(LEVELS).map(([k, v]) => [k, v.label])], ['laps', 'Race length', 'A lap takes about half a minute', [[3, '3 laps'], [5, '5 laps']]],

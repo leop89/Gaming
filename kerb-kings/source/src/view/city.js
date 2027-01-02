@@ -1,7 +1,7 @@
 // Neon Nine's towers and signs. Windows are drawn by the shader, so a whole city is one box used many times.
 import * as THREE from 'three';
 import { patchSun, shared } from './sun.js';
-const WORDS = ['RAMEN', 'KERB', 'TURBO', 'HOTEL', 'NOVE', '24H', 'DRIFT', 'PIZZA', 'ARCADE', 'BRISA', 'VELOCE', 'KINGS', 'DISCO', 'NOTTE', 'SUSHI', 'GELATI'], GLOW = ['#ff2f9a', '#2fd0ff', '#ffd21f', '#8b5bff', '#36ffa0', '#ff6a2a'];
+const WORDS = ['RAMEN', 'KURB', 'TURBO', 'HOTEL', 'NOVE', '24H', 'DRIFT', 'PIZZA', 'ARCADE', 'BRISA', 'VELOCE', 'KINGS', 'DISCO', 'NOTTE', 'SUSHI', 'GELATI'], GLOW = ['#ff2f9a', '#2fd0ff', '#ffd21f', '#8b5bff', '#36ffa0', '#ff6a2a'];
 export function buildCity(track, land, rnd, take, free, road, amount) {
   const G = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), list = [], signs = [], B = land.box;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.35 }); mat.onBeforeCompile = (s) => { patchSun(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP,vS; flat varying vec3 vQ; flat varying float vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vP=position*vS; vQ=normal; vI=fract(instanceMatrix[3][0]*.137+instanceMatrix[3][2]*.071);');

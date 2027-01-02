@@ -48,7 +48,7 @@ function asphalt(track, look) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(r, 4)); g.setIndex(ix); g.computeVertexNormals(); const o = new THREE.Mesh(g, asphaltMaterial(track, look)); o.receiveShadow = true; o.userData.still = true; return o;
 }
-const ADS = [['#0f4fb5', '#fff', 'BRISA'], ['#e3122c', '#fff', 'VELOCE'], ['#ffc21a', '#151515', null], ['#0d8a5f', '#fff', 'LIMONATA'], ['#151515', '#ffc21a', 'KERB KINGS'], ['#f6f1e4', '#d3262f', 'GELATI NOVE'], ['#6a2bb8', '#fff', 'NOTTE FM'], ['#ff6a1a', '#fff', 'TURBO TORTA']];
+const ADS = [['#0f4fb5', '#fff', 'BRISA'], ['#e3122c', '#fff', 'VELOCE'], ['#ffc21a', '#151515', null], ['#0d8a5f', '#fff', 'LIMONATA'], ['#151515', '#ffc21a', 'KURB KINGS'], ['#f6f1e4', '#d3262f', 'GELATI NOVE'], ['#6a2bb8', '#fff', 'NOTTE FM'], ['#ff6a1a', '#fff', 'TURBO TORTA']];
 export function adSheet(name = 'PORTO SOLE') {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
   ADS.forEach(([a, b, w0], i) => { const w = w0 || name; const y = i * 128; g.fillStyle = a; g.fillRect(0, y, 1024, 128); g.fillStyle = b; g.globalAlpha = 0.16; for (let k = -1; k < 9; k++) { g.beginPath(); g.moveTo(k * 130, y + 128); g.lineTo(k * 130 + 50, y + 128); g.lineTo(k * 130 + 120, y); g.lineTo(k * 130 + 70, y); g.fill(); } g.globalAlpha = 1; let z = 104; do { g.font = `italic 900 ${z}px "Barlow Condensed", sans-serif`; z -= 4; } while (g.measureText(w).width > 400); g.fillText(w, 256, y + 70); g.fillText(w, 768, y + 70); });

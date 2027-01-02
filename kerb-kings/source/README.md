@@ -1,4 +1,4 @@
-# Kerb Kings - code
+# Kurb Kings - code
 
 A browser kart racer. Play it at https://leop89.github.io/Gaming/kerb-kings/
 

@@ -7,7 +7,7 @@ const poly = (g, p, c) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i
 const line = (g, p, w = 2.6, c = 'rgba(6,6,8,.82)') => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
 const side = (p) => p.map(([z, y]) => [px(z), sy(y)]), top = (p) => p.map(([z, x]) => [px(z), ty(x)]);
 function roundel(g, x, y, r, n, a, b) { g.fillStyle = a; g.beginPath(); g.ellipse(x, y, r, r, 0, 0, 7); g.fill(); g.fillStyle = b; g.font = font(r * 1.55, 900); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x - r * 0.06, y + r * 0.08); }
-const WORDS = ['GELATI NOVE', 'PORTO SOLE', 'VELOCE', 'BRISA', 'LIMONATA', 'KERB KINGS'];
+const WORDS = ['GELATI NOVE', 'PORTO SOLE', 'VELOCE', 'BRISA', 'LIMONATA', 'KURB KINGS'];
 const STYLE = {
   corsa(g, [, b, c]) { for (const q of [-1, 1]) poly(g, top([[2, q * 0.10], [2, q * 0.34], [-2, q * 0.24], [-2, q * 0.10]]), q > 0 ? b : c); poly(g, side([[0.9, 0.1], [0.7, 0.22], [-0.4, 0.27], [-1.5, 0.45], [-1.5, 0.1]]), b); poly(g, side([[0.9, 0.20], [-0.4, 0.27], [-1.5, 0.45], [-1.5, 0.51], [-0.4, 0.32], [0.9, 0.235]]), c); },
   baron(g, [, b]) { poly(g, top([[2, -0.17], [2, 0.17], [-2, 0.17], [-2, -0.17]]), b); for (const q of [-1, 1]) poly(g, top([[2, q * 0.21], [2, q * 0.235], [-2, q * 0.235], [-2, q * 0.21]]), b); },
